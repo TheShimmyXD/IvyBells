@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 
 import pytest
 from docx import Document
@@ -93,6 +94,11 @@ def test_long_file_is_clipped(tmp_path):
     assert files[0].truncated and len(files[0].text) == 20_000
 
 
+@pytest.mark.xfail(
+    sys.platform == "win32",
+    reason="En Windows la foto cambia sin cambiar los archivos; se corrige en FC.2",
+    strict=True,
+)
 def test_photo_does_not_change_if_files_do_not(company, tmp_path):
     target = tmp_path / "contexto" / "contexto.md"
     first = write_context([str(company)], target)

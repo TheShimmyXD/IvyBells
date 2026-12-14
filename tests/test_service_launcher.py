@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+
+import pytest
 
 from services.service_launcher import data_home, desktop_entry, install_launcher
 
@@ -11,6 +14,10 @@ def _fields(text: str) -> dict[str, str]:
     return dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="El acceso .desktop es solo de Linux; el de Windows va al menu Inicio (FC.7)",
+)
 def test_install_writes_icon_and_entry_under_data_home(tmp_path):
     root = tmp_path / "IvyBells"
     root.mkdir()
@@ -35,6 +42,10 @@ def test_install_writes_icon_and_entry_under_data_home(tmp_path):
     assert entry.stat().st_mode & 0o111
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="El acceso .desktop es solo de Linux; el de Windows va al menu Inicio (FC.7)",
+)
 def test_exec_quotes_paths_with_spaces():
     root = Path("/opt/mis apps/IvyBells")
     fields = _fields(desktop_entry(root, root / ".venv/bin/python", Path("/i.png")))

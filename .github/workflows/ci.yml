@@ -1,5 +1,5 @@
 # Pruebas en cada push, sin GPU ni audio: ruff y pytest (motor, PipeWire y Claude falsos)
-# y la web (tipos, lint, formato y Vitest). El motor (faster-whisper, cuBLAS, cuDNN) no se
+# en Linux y Windows, y la web (tipos, lint, formato y Vitest). El motor (faster-whisper, cuBLAS, cuDNN) no se
 # instala: las pruebas no lo cargan. Mismas versiones que el .venv de desarrollo.
 name: CI
 
@@ -12,7 +12,14 @@ permissions:
 
 jobs:
   python:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -25,6 +32,7 @@ jobs:
           python -m pip install ruff==0.17.1 pytest==9.1.1 httpx==0.28.1 \
             numpy==2.5.4 pypdf==6.21.1 python-docx==1.2.0 fonttools==4.68.0 brotli==1.2.1
       - name: ruff
+        if: runner.os == 'Linux'
         run: |
           ruff check .
           ruff format --check .

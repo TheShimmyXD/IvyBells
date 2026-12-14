@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import os
-import sys
 from pathlib import Path
+
+from fake_cli import write_fake_cli
 
 from domain.claude.claude_account import AccountStatus, account_slug, describe, parse_status
 from domain.claude.claude_model import ClaudeModelConfig, clean_account
@@ -74,17 +75,14 @@ def test_login_command_is_ready_to_paste(tmp_path):
 
 def test_read_status_uses_the_account_folder(tmp_path):
     # CLI falsa que responde con la carpeta que recibió en el entorno.
-    script = tmp_path / "fake_claude"
-    script.write_text(
-        f"#!{sys.executable}\n"
+    script = write_fake_cli(
+        tmp_path / "fake_claude",
         "import json, os\n"
         "print(json.dumps({'loggedIn': True, 'email': 'otra@example.com',\n"
         "                  'configDirectory': os.environ.get('CLAUDE_CONFIG_DIR', '')}))\n",
-        encoding="utf-8",
     )
-    script.chmod(0o755)
     folder = prepare_account_dir("otra@example.com", tmp_path)
-    status = read_status(str(script), folder)
+    status = read_status(script, folder)
     assert status.logged_in and status.config_dir == str(folder)
     assert read_status(str(tmp_path / "no_existe"), None).error
     assert "CLAUDE_CONFIG_DIR" not in (claude_env(None) or os.environ)

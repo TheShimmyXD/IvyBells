@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 import pytest
+from fake_cli import write_fake_cli
 
 from domain.claude.claude_model import ClaudeModelConfig
 from services.service_claude import ClaudeCancelled, ClaudeCli, ClaudeError, ScriptedClaude
@@ -14,8 +15,7 @@ from services.service_claude import ClaudeCancelled, ClaudeCli, ClaudeError, Scr
 FIXTURE = Path(__file__).parent / "fixtures" / "claude" / "stream.jsonl"
 
 # CLI falsa: lee el prompt, guarda su pid y se comporta según el modo.
-_FAKE_CLI = """#!{python}
-import json, os, sys, time
+_FAKE_CLI = """import json, os, sys, time
 mode, fixture, pidfile, promptfile = {mode!r}, {fixture!r}, {pidfile!r}, {promptfile!r}
 open(promptfile, "w", encoding="utf-8").write(sys.stdin.read())
 open(pidfile, "w").write(str(os.getpid()))
@@ -37,19 +37,14 @@ elif mode == "hang":
 
 
 def _cli(tmp_path, mode, timeout_s=10):
-    script = tmp_path / f"fake_claude_{mode}"
-    script.write_text(
-        _FAKE_CLI.format(
-            python=sys.executable,
-            mode=mode,
-            fixture=str(FIXTURE),
-            pidfile=str(tmp_path / "pid"),
-            promptfile=str(tmp_path / "prompt"),
-        ),
-        encoding="utf-8",
+    code = _FAKE_CLI.format(
+        mode=mode,
+        fixture=str(FIXTURE),
+        pidfile=str(tmp_path / "pid"),
+        promptfile=str(tmp_path / "prompt"),
     )
-    script.chmod(0o755)
-    config = ClaudeModelConfig(executable=str(script), timeout_s=timeout_s)
+    executable = write_fake_cli(tmp_path / f"fake_claude_{mode}", code)
+    config = ClaudeModelConfig(executable=executable, timeout_s=timeout_s)
     return ClaudeCli(config, "perfil", tmp_path / "neutral")
 
 
@@ -81,6 +76,10 @@ def test_exit_without_result_reports_stderr(tmp_path):
         _cli(tmp_path, "no_result").ask("hola", lambda _: None, threading.Event())
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="killpg y SIGKILL no existen en Windows y os.kill(pid, 0) termina el proceso: cierre del arbol en FC.3",
+)
 def test_timeout_kills_the_process(tmp_path):
     start = time.monotonic()
     with pytest.raises(ClaudeError, match="no respondió en 1 s"):
@@ -89,6 +88,10 @@ def test_timeout_kills_the_process(tmp_path):
     assert _process_gone(tmp_path)
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="killpg y SIGKILL no existen en Windows y os.kill(pid, 0) termina el proceso: cierre del arbol en FC.3",
+)
 def test_cancel_kills_the_process(tmp_path):
     cancel = threading.Event()
     with pytest.raises(ClaudeCancelled):

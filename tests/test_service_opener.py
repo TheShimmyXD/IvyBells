@@ -10,11 +10,11 @@ from services.service_opener import open_command, open_path
 
 
 def test_open_command_uses_xdg_open_on_linux() -> None:
-    assert open_command(Path("/x/y"), "linux") == ["xdg-open", "/x/y"]
+    assert open_command(Path("/x/y"), "linux") == ["xdg-open", str(Path("/x/y"))]
 
 
 def test_open_command_uses_open_on_mac() -> None:
-    assert open_command(Path("/x/y"), "darwin") == ["open", "/x/y"]
+    assert open_command(Path("/x/y"), "darwin") == ["open", str(Path("/x/y"))]
 
 
 def test_open_path_launches_the_command(tmp_path: Path) -> None:
