@@ -59,9 +59,12 @@ def create_base_api(
     allowed_origins: tuple[str, ...] = ALLOWED_ORIGINS,
     is_public: Callable[[str, str], bool] | None = None,
     health: Callable[[], dict] | None = None,
+    extra_headers: tuple[str, ...] = (),
 ) -> FastAPI:
     """App con el guardia y ``/api/health``. ``is_public(method, path)`` deja pasar sin
-    token lo que no lo puede mandar (las fuentes de un iframe, por ejemplo)."""
+    token lo que no lo puede mandar (las fuentes de un iframe, por ejemplo).
+    ``extra_headers``: cabeceras propias que la interfaz puede mandar ademas de las de
+    siempre (el navegador las pide en la consulta previa de CORS)."""
     if not token:
         raise ValueError("La API no arranca sin token.")
     api = FastAPI(title=title, docs_url=None, redoc_url=None, openapi_url=None)
@@ -82,7 +85,7 @@ def create_base_api(
         CORSMiddleware,
         allow_origins=list(allowed_origins),
         allow_methods=["GET", "POST"],
-        allow_headers=["Authorization", "Content-Type", "Last-Event-ID"],
+        allow_headers=["Authorization", "Content-Type", "Last-Event-ID", *extra_headers],
     )
     api.add_middleware(TrustedHostMiddleware, allowed_hosts=list(ALLOWED_HOSTS))
 
