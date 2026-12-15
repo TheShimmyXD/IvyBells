@@ -10,6 +10,9 @@ import type {
   ChatBrief,
   ChatEvent,
   ChatSnapshot,
+  EngineData,
+  EngineProbe,
+  EngineRequest,
   ListeningEvent,
   ListeningSnapshot,
   Prefs,
@@ -226,6 +229,22 @@ export const settingsApi = {
   },
   check(session: ApiSession): Promise<{ checking: boolean }> {
     return postJson(session, "/api/settings/account/check", {});
+  },
+};
+
+// -- Motor de la escucha -------------------------------------------------------------
+
+export const engineApi = {
+  get(session: ApiSession): Promise<EngineData> {
+    return request<EngineData>(session, "/api/engine");
+  },
+  /** Guarda lo elegido; rige desde la proxima escucha. Un puerto fuera de rango da 422. */
+  save(session: ApiSession, engine: EngineRequest): Promise<EngineData> {
+    return postJson<EngineData>(session, "/api/engine", engine);
+  },
+  /** Saluda al servidor y cierra; tarda hasta 20 s si no responde. */
+  probe(session: ApiSession): Promise<EngineProbe> {
+    return postJson<EngineProbe>(session, "/api/engine/probe", {});
   },
 };
 

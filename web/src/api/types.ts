@@ -366,3 +366,25 @@ export type SettingsEvent =
   | { kind: "profiles"; data: ProfilesData }
   | { kind: "contexts"; data: ContextsData }
   | { kind: "context_reloaded"; data: ContextNotice };
+
+// -- Motor de la escucha (pestana Motor) ------------------------------------------------
+
+/** El motor elegido: local (enabled en falso) o el servidor remoto con su token. */
+export interface EngineData {
+  enabled: boolean;
+  host: string;
+  port: number;
+  token: string;
+  /** Elegido y con token: solo entonces la escucha va al servidor. */
+  usable: boolean;
+}
+
+export type EngineRequest = Omit<EngineData, "usable">;
+
+/** La respuesta del servidor al saludo de prueba, o el motivo si no respondio bien. */
+export interface EngineProbe {
+  ok: boolean;
+  text: string;
+  elapsed_ms: number | null;
+  device: string;
+}

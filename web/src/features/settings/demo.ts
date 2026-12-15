@@ -1,8 +1,10 @@
 // La configuracion de ejemplo para las capturas sin API
-// (?demo=1&module=config&account=ok|error|login&tab=profile&profile=<nombre>). Correos,
+// (?demo=1&module=config&account=ok|error|login&tab=engine|profile&profile=<nombre>
+// &engine=local|remote|ok|error). Correos,
 // nombres y textos inventados.
-import type { AccountStatus, SettingsSnapshot } from "../../api/types";
+import type { AccountStatus, EngineData, EngineProbe, SettingsSnapshot } from "../../api/types";
 import { fromSettingsSnapshot, type SettingsView } from "./settingsView";
+import type { EngineSeed } from "./useEngine";
 import type { ProfileSeed } from "./useProfiles";
 
 const ACCOUNTS: Record<string, { account: string; status: AccountStatus }> = {
@@ -126,12 +128,42 @@ const PROFILE_TEXTS: Record<string, string> = {
   ventas: "Eres el asistente de ventas de una empresa de ejemplo.\n\nNo prometas precios.",
 };
 
-export type DemoSettingsTab = "claude" | "profile" | "context";
+export type DemoSettingsTab = "claude" | "engine" | "profile" | "context";
 
-/** La pestana que abre la captura (&tab=profile|context); Claude si no se pide otra. */
+/** La pestana que abre la captura (&tab=engine|profile|context); Claude si no se pide otra. */
 export function demoSettingsTab(search: string): DemoSettingsTab {
   const tab = new URLSearchParams(search).get("tab");
-  return tab === "profile" || tab === "context" ? tab : "claude";
+  return tab === "engine" || tab === "profile" || tab === "context" ? tab : "claude";
+}
+
+const DEMO_ENGINE: EngineData = {
+  enabled: true,
+  host: "192.168.122.1",
+  port: 47615,
+  token: "example-token",
+  usable: true,
+};
+
+const DEMO_PROBES: Record<string, EngineProbe> = {
+  ok: {
+    ok: true,
+    text: "Responde: large-v3-turbo en cuda, listo en 14 ms.",
+    elapsed_ms: 14,
+    device: "cuda",
+  },
+  error: {
+    ok: false,
+    text: "El motor remoto rechazó la sesión: ocupado",
+    elapsed_ms: null,
+    device: "",
+  },
+};
+
+/** El motor de la captura (&engine=local|remote|ok|error); remoto sin probar si no se pide. */
+export function demoEngine(search: string): EngineSeed {
+  const kind = new URLSearchParams(search).get("engine") ?? "remote";
+  const data = kind === "local" ? { ...DEMO_ENGINE, enabled: false } : DEMO_ENGINE;
+  return { data, probe: DEMO_PROBES[kind] ?? null };
 }
 
 export function demoProfiles(search: string): ProfileSeed {

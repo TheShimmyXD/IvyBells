@@ -3,7 +3,7 @@ API local de IvyBells (``main.py --api``) sobre ``jacck_common.webapi``.
 
 ``GET /api/health``, la escucha en vivo (``listening.py``), el Agente (``agent.py``), el
 chat (``chat.py``), la configuración de Claude con perfiles y contextos (``settings.py``) y
-lo recordado (``prefs.py``): token, Origin de la ventana de Tauri o del Vite de ``web/``,
+el motor elegido (``engine.py``), lo recordado (``prefs.py``): token, Origin de la ventana de Tauri o del Vite de ``web/``,
 puerto anunciado y apagado al cerrarse la entrada estándar.
 """
 
@@ -20,11 +20,14 @@ from jacck_common.webapi.server import KEEPALIVE_SECONDS, create_base_api
 
 from app.agent import AgentAssistant
 from app.chat import ChatAssistant
+from app.engine import EngineOptions
 from app.live import LiveListening
 from app.settings import ClaudeOptions
 from app.wiring import build_claude_options, build_live
+from domain.transcription.engine import DEFAULT_MODEL
 from entrypoints.api.agent import agent_router, live_followers
 from entrypoints.api.chat import chat_router
+from entrypoints.api.engine import engine_router
 from entrypoints.api.listening import listening_router
 from entrypoints.api.owner import LoopOwner
 from entrypoints.api.prefs import Prefs, prefs_router
@@ -51,6 +54,7 @@ def create_api(
     keepalive: float = KEEPALIVE_SECONDS,
     options: ClaudeOptions | None = None,
     prefs: Prefs | None = None,
+    engine: EngineOptions | None = None,
 ) -> FastAPI:
     """
     La API con la escucha y, si se dan, el Agente, el chat y la configuración de Claude
@@ -84,6 +88,8 @@ def create_api(
     api.include_router(router)
     api.state.listening_channel = channel
     api.include_router(prefs_router(prefs))
+    if engine is not None:
+        api.include_router(engine_router(engine))
     if agent is not None:
         router, api.state.agent_channel = agent_router(agent, owner, keepalive, prefs.save)
         api.include_router(router)
@@ -149,5 +155,10 @@ def run_api() -> int:
         listening.close()
 
     prefs = Prefs.from_config(config, remember)
-    api = create_api(token, listening, agent, chat, options=options, prefs=prefs)
+    engine = EngineOptions(
+        lambda: config.remote_engine,
+        remember,
+        live_model=lambda: str(prefs.get("live_model", DEFAULT_MODEL)),
+    )
+    api = create_api(token, listening, agent, chat, options=options, prefs=prefs, engine=engine)
     return serve(api, names=NAMES, token=token, session_path=API_SESSION_JSON, on_stop=stop)

@@ -40,6 +40,8 @@ export const PHOSPHOR = {
   "shield-check": 0xe40c,
   prohibit: 0xe3de,
   "folder-open": 0xe256,
+  cpu: 0xe610,
+  "plugs-connected": 0xeb5a,
 } as const;
 
 export type IconName = keyof typeof PHOSPHOR;

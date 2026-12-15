@@ -1,0 +1,56 @@
+/* Pestana Motor: las dos opciones en tarjetas (como el modelo de Claude), los campos del
+   servidor en una fila y la insignia de estado con Probar. */
+.settings-engine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing);
+  flex: 1;
+  min-height: 0;
+}
+
+.engine-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.engine-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 110px minmax(0, 3fr);
+  gap: var(--space-3);
+}
+
+/* En la cuenta el campo solo se marca al pasar; aqui es un formulario y se ve siempre. */
+.engine-fields .settings-account-input {
+  max-width: none;
+  margin-left: 0;
+  border-color: var(--color-border);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.engine-problem {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-error);
+  font-size: 12px;
+}
+
+.engine-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.engine-status .settings-badge {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-engine code {
+  padding: 1px 5px;
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+  font-family: var(--font-mono);
+}

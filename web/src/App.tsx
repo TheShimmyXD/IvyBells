@@ -20,9 +20,10 @@ import { runAction } from "./features/live/liveText";
 import { useAgent } from "./features/live/useAgent";
 import { useLiveListening } from "./features/live/useLiveListening";
 import { useSourceMenus } from "./features/live/useSourceMenus";
-import { demoProfiles, demoSettings, demoSettingsTab } from "./features/settings/demo";
+import { demoEngine, demoProfiles, demoSettings, demoSettingsTab } from "./features/settings/demo";
 import SettingsModule from "./features/settings/SettingsModule";
 import { useContexts } from "./features/settings/useContexts";
+import { useEngine } from "./features/settings/useEngine";
 import { useProfiles } from "./features/settings/useProfiles";
 import { useSettings } from "./features/settings/useSettings";
 import { MODULES, wantsDemo } from "./shell/modules";
@@ -64,6 +65,11 @@ export default function App({ desktop = runsInDesktop(), connect }: AppProps) {
     [seed],
   );
   const settings = useSettings(view.session, settingsSeed);
+  const engineSeed = useMemo(
+    () => (seed === null ? null : demoEngine(window.location.search)),
+    [seed],
+  );
+  const engine = useEngine(view.session, engineSeed);
   const profileSeed = useMemo(
     () => (seed === null ? null : demoProfiles(window.location.search)),
     [seed],
@@ -114,6 +120,7 @@ export default function App({ desktop = runsInDesktop(), connect }: AppProps) {
         ) : (
           <SettingsModule
             settings={settings}
+            engine={engine}
             profiles={profiles}
             contexts={contexts}
             firstTab={seed === null ? "claude" : demoSettingsTab(window.location.search)}

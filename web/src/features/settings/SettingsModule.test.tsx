@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { demoSettings } from "./demo";
+import { demoEngine, demoSettings } from "./demo";
 import SettingsModule from "./SettingsModule";
 import type { ContextActions } from "./useContexts";
+import type { EngineSettings } from "./useEngine";
 import type { ProfileEditor } from "./useProfiles";
 import type { Settings } from "./useSettings";
 
@@ -23,6 +24,17 @@ function fakeProfiles(overrides: Partial<ProfileEditor> = {}): ProfileEditor {
     rename: vi.fn(),
     remove: vi.fn(),
     ...overrides,
+  };
+}
+
+function fakeEngine(): EngineSettings {
+  return {
+    data: demoEngine("?engine=local").data,
+    probe: null,
+    probing: false,
+    error: null,
+    save: vi.fn(),
+    runProbe: vi.fn(),
   };
 }
 
@@ -59,6 +71,7 @@ describe("SettingsModule", () => {
   it("pinta lo guardado: cuenta, modelo, esfuerzo, respaldo y tiempo", () => {
     render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={fakeContexts()}
         profiles={fakeProfiles()}
         settings={fakeSettings()}
@@ -76,7 +89,12 @@ describe("SettingsModule", () => {
   it("cada clic pide su cambio", () => {
     const settings = fakeSettings();
     render(
-      <SettingsModule contexts={fakeContexts()} profiles={fakeProfiles()} settings={settings} />,
+      <SettingsModule
+        engine={fakeEngine()}
+        contexts={fakeContexts()}
+        profiles={fakeProfiles()}
+        settings={settings}
+      />,
     );
     fireEvent.click(screen.getByRole("radio", { name: /Equilibrado/ }));
     fireEvent.click(screen.getByRole("radio", { name: "max" }));
@@ -91,7 +109,12 @@ describe("SettingsModule", () => {
   it("el correo se guarda al salir solo si cambio; Comprobar sin cambios comprueba", () => {
     const settings = fakeSettings();
     render(
-      <SettingsModule contexts={fakeContexts()} profiles={fakeProfiles()} settings={settings} />,
+      <SettingsModule
+        engine={fakeEngine()}
+        contexts={fakeContexts()}
+        profiles={fakeProfiles()}
+        settings={settings}
+      />,
     );
     const field = screen.getByRole("textbox");
     fireEvent.blur(field);
@@ -106,6 +129,7 @@ describe("SettingsModule", () => {
   it("sin sesion muestra la orden para iniciarla", () => {
     render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={fakeContexts()}
         profiles={fakeProfiles()}
         settings={fakeSettings("?account=login")}
@@ -120,6 +144,7 @@ describe("SettingsModule", () => {
   it("la pestana Contexto abre la lista de contextos", () => {
     render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={fakeContexts()}
         profiles={fakeProfiles()}
         settings={fakeSettings()}
@@ -132,6 +157,7 @@ describe("SettingsModule", () => {
   it("Perfil: la lista con candado y en uso, y el texto abierto", () => {
     render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={fakeContexts()}
         profiles={fakeProfiles()}
         settings={fakeSettings()}
@@ -156,6 +182,7 @@ describe("SettingsModule", () => {
     const profiles = fakeProfiles();
     render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={fakeContexts()}
         profiles={profiles}
         settings={fakeSettings()}
@@ -180,6 +207,7 @@ describe("SettingsModule", () => {
     const profiles = fakeProfiles();
     render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={fakeContexts()}
         profiles={profiles}
         settings={fakeSettings()}
@@ -201,6 +229,7 @@ describe("SettingsModule", () => {
     const profiles = fakeProfiles({ current: "ejemplo", editable: false });
     render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={fakeContexts()}
         profiles={profiles}
         settings={fakeSettings()}
@@ -216,6 +245,7 @@ describe("SettingsModule", () => {
   it("Contexto: lista, peso por archivo y aviso de la foto", () => {
     render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={fakeContexts()}
         profiles={fakeProfiles()}
         settings={fakeSettings()}
@@ -237,6 +267,7 @@ describe("SettingsModule", () => {
     const contexts = fakeContexts();
     render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={contexts}
         profiles={fakeProfiles()}
         settings={fakeSettings()}
@@ -271,6 +302,7 @@ describe("SettingsModule", () => {
     };
     const { unmount } = render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={fakeContexts()}
         profiles={fakeProfiles()}
         settings={busy}
@@ -282,6 +314,7 @@ describe("SettingsModule", () => {
     const none = { ...settings, view: { ...view, contexts: { ...view.contexts, active: "" } } };
     render(
       <SettingsModule
+        engine={fakeEngine()}
         contexts={fakeContexts()}
         profiles={fakeProfiles()}
         settings={none}
@@ -290,5 +323,22 @@ describe("SettingsModule", () => {
     );
     expect(screen.getByText(/el Agente responde solo con las reglas y el perfil/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Abrir carpeta" })).toBeNull();
+  });
+
+  it("la pestana Motor pinta el motor elegido", () => {
+    render(
+      <SettingsModule
+        engine={fakeEngine()}
+        contexts={fakeContexts()}
+        profiles={fakeProfiles()}
+        settings={fakeSettings()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Motor" }));
+    expect(screen.getByRole("radio", { name: /Whisper en esta máquina/ })).toHaveProperty(
+      "checked",
+      true,
+    );
+    expect(screen.queryByRole("button", { name: "Probar conexión" })).toBeNull();
   });
 });
