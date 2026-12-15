@@ -29,6 +29,7 @@ from datetime import datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
+from domain.transcription.live_state import CPU_NOTICE
 from paths import BENCH_RESULTS_DIR, ROOT, TRANSCRIPTS_DIR
 
 logger = logging.getLogger("bench_windows")
@@ -207,7 +208,7 @@ def run_engine(args: argparse.Namespace) -> int:
     }
     if live is not None:
         lines = _transcript_lines(live.get("transcript"))
-        checks["la consola avisa que corre en CPU"] = "en CPU" in live["log"]
+        checks["la consola avisa que corre en CPU"] = CPU_NOTICE in live["log"]
         checks["main.py --cli deja al menos una frase"] = any(
             line.startswith("- **") for line in lines
         )
@@ -278,13 +279,15 @@ def _live_section(live: dict, tail_s: float) -> list[str]:
     lines = _transcript_lines(path)
     phrases = [line for line in lines if line.startswith("- **")]
     footer = [line for line in lines if "mediana" in line]
-    status = [line for line in live["log"].splitlines() if "en CPU" in line][:1]
+    status = [line for line in live["log"].splitlines() if CPU_NOTICE in line][:1]
+    gaps = live["log"].count('data discontinuity in recording"')
     return [
         "## main.py --cli con el WAV por el parlante",
         "",
         f"- Listo para escuchar a los {live['ready_s']:.1f} s; cola {tail_s:g} s; "
         f"salida {live['exit_code']}.",
         f"- Aviso en la consola: {status[0].strip() if status else 'ninguno'}",
+        f"- Avisos de discontinuidad de soundcard: {gaps}.",
         f"- Transcripción: `{path.relative_to(ROOT).as_posix() if path else 'ninguna'}`, "
         f"{len(phrases)} frases.",
         *[f"  {line}" for line in phrases[:8]],
