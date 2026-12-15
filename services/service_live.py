@@ -88,6 +88,11 @@ class LiveSession:
                         break
                     continue
                 self._handle(source, item)
+        except Exception:
+            # Se anota antes de cerrar: el cierre vuelve a llamar al motor y, si este quedó
+            # roto (cuBLAS que no carga), puede no volver nunca y el error no llegaría al log.
+            logger.exception("La escucha en vivo falló; cerrando")
+            raise
         finally:
             for capture in captures:
                 capture.stop()

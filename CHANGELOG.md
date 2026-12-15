@@ -11,6 +11,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   24. Al leer los canales de un dispositivo se corrompía el heap y el proceso caía al azar
   (`main.py --fuentes` salía sin mensaje). `services/service_soundcard.py` reserva el tamaño
   real y en cero; en un portátil con Realtek, 5 de 5 corridas sin caída (antes, 4 de 5 caían).
+- Si el motor fallaba en vivo (por ejemplo, cuBLAS que no carga), el error no llegaba al log:
+  el cierre volvía a llamar al motor y se quedaba colgado. `LiveSession` lo anota antes de
+  cerrar.
 
 ## [0.3.1] - 2026-12-15
 
