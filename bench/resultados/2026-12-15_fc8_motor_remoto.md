@@ -3,7 +3,7 @@
 - Host: sobremesa, NVIDIA GeForce GTX 1660 SUPER, driver 580.196.07; `main.py --servidor-motor`
   con `large-v3-turbo` int8 (servicio-transcripcion-local 0.2.0, faster-whisper 1.2.1).
 - Audio: `grabaciones/f11b_sonido.wav` (180 s). Commits: `6143542` y `979a83f`.
-- La línea de base de Linux es el hito F3.3: Ellos mediana 1,5 s, p90 2,4 s (125 frases).
+- La línea de base de Linux es el uso real del 2026-11-19: Ellos mediana 1,5 s, p90 2,4 s (125 frases).
 
 ## 1. Mismo audio, local contra remoto por localhost (`bench_vivo`)
 
@@ -38,7 +38,7 @@ Informes: `2026-12-15_w11_remoto_dos_canales.md`, `2026-12-15_w11_remoto_un_cana
 VRAM: `2026-12-15_1135_vram_w11_remoto.json`, `2026-12-15_1143_vram_w11_remoto_un_canal.json`.
 
 - Con dos canales, el micrófono de la VM recibe la misma grabación (el parlante del host que
-  vuelve por SPICE): la GPU atiende dos voces continuas y Ellos sube, como en D-24 (2,02 s
+  vuelve por SPICE): la GPU atiende dos voces continuas y Ellos sube, como ya se midió con dos canales (2,02 s
   contra 1,26 s). En uso real el micrófono habla mucho menos.
 - La latencia es la del pie de la transcripción: del cierre de la frase (reloj del audio
   capturado) al texto final. El retardo de SPICE entre parlante y loopback no entra.
