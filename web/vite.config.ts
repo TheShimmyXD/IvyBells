@@ -2,9 +2,13 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { inlineAsset } from "./src/shared/theme/fontAssets";
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    assetsInlineLimit: inlineAsset,
+  },
   server: {
     // Solo la maquina local, igual que la API de IvyBells.
     host: "127.0.0.1",
