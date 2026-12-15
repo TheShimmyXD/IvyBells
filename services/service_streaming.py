@@ -220,6 +220,29 @@ class StreamingEngine:
         return max(0, stream.phrase_start_window) * window_s, end_window * window_s
 
 
+def load_whisper(
+    model_name: str = DEFAULT_MODEL,
+    compute_type: str = COMPUTE_TYPE,
+    language: str = "es",
+    beam_size: int = 5,
+) -> tuple[Recognizer, VadFn, str]:
+    """
+    Carga faster-whisper y el VAD Silero; devuelve el reconocedor, el VAD y el dispositivo.
+
+    Usa la GPU NVIDIA si CTranslate2 la ve y, si no, el procesador.
+    """
+    from services.service_vad import SileroVad
+    from services.service_whisper import load_engine
+
+    engine = load_engine(model_name, compute_type)
+
+    def recognize(audio: np.ndarray) -> str:
+        segments = engine.transcribe(audio, language=language, beam_size=beam_size)
+        return " ".join(segment.text for segment in segments)
+
+    return recognize, SileroVad(), engine.device
+
+
 def create_whisper_engine(
     on_event: EventCallback,
     model_name: str = DEFAULT_MODEL,
@@ -228,22 +251,9 @@ def create_whisper_engine(
     beam_size: int = 5,
     partial_interval_s: float = PARTIAL_INTERVAL_S,
 ) -> StreamingEngine:
-    """
-    Motor con faster-whisper y el VAD Silero; el modelo se carga en `start`.
-
-    Usa la GPU NVIDIA si CTranslate2 la ve y, si no, el procesador.
-    """
+    """Motor con faster-whisper y el VAD Silero; el modelo se carga en `start`."""
 
     def load() -> tuple[Recognizer, VadFn, str]:
-        from services.service_vad import SileroVad
-        from services.service_whisper import load_engine
-
-        engine = load_engine(model_name, compute_type)
-
-        def recognize(audio: np.ndarray) -> str:
-            segments = engine.transcribe(audio, language=language, beam_size=beam_size)
-            return " ".join(segment.text for segment in segments)
-
-        return recognize, SileroVad(), engine.device
+        return load_whisper(model_name, compute_type, language, beam_size)
 
     return StreamingEngine(on_event, load=load, partial_interval_s=partial_interval_s)
