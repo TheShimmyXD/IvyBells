@@ -56,7 +56,9 @@ de una llamada real (2026-11-19, 125 frases de «Ellos»); el resto, del banco d
 ## Qué no toca
 
 - El audio no sale del equipo: la transcripción corre en tu GPU con
-  faster-whisper. Solo el módulo Agente manda **texto** (la transcripción, el
+  faster-whisper, a través del paquete común
+  [servicio-transcripcion-local](https://github.com/TheShimmyXD/servicio-transcripcion-local)
+  (MIT). Solo el módulo Agente manda **texto** (la transcripción, el
   perfil y el contexto) a Claude, con tu propia sesión de Claude Code.
 - No cambia la salida ni la entrada predeterminadas del sistema y no toca la
   configuración de PipeWire: solo lee las fuentes con `pactl` y `parec`.

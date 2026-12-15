@@ -68,7 +68,13 @@ def _package_version(name: str) -> str:
 
 
 def _versions() -> dict[str, str]:
-    packages = ("faster-whisper", "ctranslate2", "nvidia-cublas-cu12", "nvidia-cudnn-cu12")
+    packages = (
+        "servicio-transcripcion-local",
+        "faster-whisper",
+        "ctranslate2",
+        "nvidia-cublas-cu12",
+        "nvidia-cudnn-cu12",
+    )
     return {
         "windows": platform.platform(),
         "python": platform.python_version(),
