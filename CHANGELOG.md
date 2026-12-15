@@ -6,6 +6,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.3.1] - 2026-12-15
+
+### Corregido
+- La API no arrancaba en Windows con Python 3.12: `os.fchmod` solo existe ahí desde 3.13.
+  Medido en la VM con 3.12.10: instalación limpia en 158 s y la API abre en 3,1 s
+  (`bench/resultados/2026-12-15_w11_instalador.md`).
+
 ## [0.3.0] - 2026-12-14
 
 Windows 11: la misma app, instalada sin administrador. Medido en una VM sin GPU
