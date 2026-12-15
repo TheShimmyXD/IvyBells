@@ -6,6 +6,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-14
+
+Windows 11: la misma app, instalada sin administrador. Medido en una VM sin GPU
+(`bench/resultados/2026-12-14_w11_*.md`).
+
+### Agregado
+- Instalador `install.ps1`: entorno virtual, dependencias, la ventana (`IvyBells.exe`)
+  bajada del release con su SHA-256 y un acceso en el menú Inicio.
+- Captura en Windows con WASAPI: loopback del parlante («Ellos») y micrófono («Tú»).
+- Motor en Windows: cuBLAS y cuDNN cargados en el proceso; sin GPU NVIDIA corre en CPU y
+  la ventana lo avisa.
+- Ventana de Windows: el CI compila `IvyBells.exe` y, al publicar un release, lo sube con
+  su SHA-256.
+- CI: pytest también en Windows y con Python 3.12 y 3.13.
+
+### Cambiado
+- Python 3.12 o superior (antes 3.13).
+- La CLI de Claude se lanza y se cierra con todo su árbol de procesos también en Windows.
+- Rutas y saltos de línea del contexto del Agente iguales en Windows y Linux.
+
+### Corregido
+- Dos módulos de la web cuyos nombres solo diferían en mayúsculas (rompían en Windows).
+
 ## [0.2.1] - 2026-11-20
 
 Limpieza y repositorio listo para otra máquina: copia de `jacck_common` en `vendor/`,
