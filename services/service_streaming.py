@@ -236,20 +236,14 @@ def create_whisper_engine(
 
     def load() -> tuple[Recognizer, VadFn, str]:
         from services.service_vad import SileroVad
-        from services.service_whisper import load_model, pick_device, transcribe
+        from services.service_whisper import load_engine
 
-        device = pick_device()
-        model, load_s = load_model(model_name, compute_type, device)
-        logger.info(
-            "Modelo %s %s cargado en %s en %.1f s", model_name, compute_type, device, load_s
-        )
+        engine = load_engine(model_name, compute_type)
 
         def recognize(audio: np.ndarray) -> str:
-            segments = transcribe(
-                model, audio, language=language, beam_size=beam_size, vad_filter=False
-            )
+            segments = engine.transcribe(audio, language=language, beam_size=beam_size)
             return " ".join(segment.text for segment in segments)
 
-        return recognize, SileroVad(), device
+        return recognize, SileroVad(), engine.device
 
     return StreamingEngine(on_event, load=load, partial_interval_s=partial_interval_s)

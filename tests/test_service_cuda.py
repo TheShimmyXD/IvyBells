@@ -1,78 +1,39 @@
-"""Carga de cuBLAS y cuDNN, elección del dispositivo y nvidia-smi opcional (sin GPU)."""
+"""
+IvyBells sobre el paquete común: cómo pide el motor y qué expone de la GPU (sin GPU).
+
+La carga de cuBLAS y cuDNN, la elección del dispositivo y nvidia-smi se prueban en el
+paquete; aquí solo lo que IvyBells le pasa.
+"""
 
 from __future__ import annotations
 
-import os
-import sys
-import types
-
-import pytest
+import transcripcion_local
 
 from services import service_gpu, service_whisper
 
 
-def test_windows_dll_directories_added_once(monkeypatch):
-    added: list[str] = []
-    monkeypatch.setattr(os, "add_dll_directory", added.append, raising=False)
-    monkeypatch.setattr(service_whisper, "_dll_directories", [])
-    monkeypatch.setenv("PATH", "windows")
+def test_load_engine_asks_auto_device_by_default(monkeypatch):
+    seen: list[transcripcion_local.EngineConfig] = []
+    monkeypatch.setattr(service_whisper, "_load_engine", seen.append)
 
-    service_whisper.add_windows_dll_directories(["cublas_bin", "cudnn_bin"])
-    service_whisper.add_windows_dll_directories(["cublas_bin"])
+    service_whisper.load_engine("large-v3-turbo", "int8")
 
-    assert added == ["cublas_bin", "cudnn_bin"]
-    assert os.environ["PATH"].split(os.pathsep)[:2] == ["cudnn_bin", "cublas_bin"]
+    assert seen == [
+        transcripcion_local.EngineConfig(model="large-v3-turbo", device="auto", compute_type="int8")
+    ]
 
 
-def test_prepare_on_windows_does_not_reexec(monkeypatch):
-    calls: list[list[str]] = []
-    monkeypatch.setattr(sys, "platform", "win32")
-    monkeypatch.setattr(service_whisper, "cuda_library_dirs", lambda: ["C:\\cublas\\bin"])
-    monkeypatch.setattr(service_whisper, "add_windows_dll_directories", calls.append)
-    monkeypatch.setattr(
-        service_whisper, "reexec_with_cuda_libraries", lambda _m: pytest.fail("relanzó")
-    )
+def test_load_engine_can_require_the_gpu(monkeypatch):
+    seen: list[transcripcion_local.EngineConfig] = []
+    monkeypatch.setattr(service_whisper, "_load_engine", seen.append)
 
-    service_whisper.prepare_cuda_libraries("main")
+    service_whisper.load_engine("small", "int8_float16", device="cuda")
 
-    assert calls == [["C:\\cublas\\bin"]]
+    assert seen[0].device == "cuda"
+    assert seen[0].compute_type == "int8_float16"
 
 
-@pytest.mark.parametrize(("count", "device"), [(1, "cuda"), (0, "cpu")])
-def test_pick_device_follows_ctranslate2(monkeypatch, count, device):
-    fake = types.SimpleNamespace(get_cuda_device_count=lambda: count)
-    monkeypatch.setitem(sys.modules, "ctranslate2", fake)
-    assert service_whisper.pick_device() == device
-
-
-def test_pick_device_falls_back_when_cuda_query_fails(monkeypatch):
-    def broken() -> int:
-        raise RuntimeError("cudaGetDeviceCount failed")
-
-    monkeypatch.setitem(
-        sys.modules, "ctranslate2", types.SimpleNamespace(get_cuda_device_count=broken)
-    )
-    assert service_whisper.pick_device() == "cpu"
-
-
-@pytest.mark.parametrize(
-    ("device", "asked", "used"),
-    [
-        ("cpu", "int8_float16", "int8"),
-        ("cpu", "float16", "int8"),
-        ("cpu", "int8", "int8"),
-        ("cuda", "int8_float16", "int8_float16"),
-    ],
-)
-def test_compute_type_for_device(device, asked, used):
-    assert service_whisper.compute_type_for(device, asked) == used
-
-
-def test_without_nvidia_smi_no_queries(monkeypatch):
-    monkeypatch.setattr(service_gpu.shutil, "which", lambda _name: None)
-    monkeypatch.setattr(service_gpu, "_query_gpu", lambda _f: pytest.fail("llamó a nvidia-smi"))
-
-    assert service_gpu.gpu_identity()["gpu"] == "sin nvidia-smi"
-    with service_gpu.VramSampler() as sampler:
-        pass
-    assert sampler.samples_mib == []
+def test_gpu_queries_come_from_the_package():
+    assert service_gpu.VramSampler is transcripcion_local.VramSampler
+    assert service_gpu.gpu_identity is transcripcion_local.gpu_identity
+    assert service_gpu.memory_used_mib is transcripcion_local.memory_used_mib

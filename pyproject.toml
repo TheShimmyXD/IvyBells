@@ -8,10 +8,10 @@ version = "0.3.1"
 description = "Transcripción en tiempo real local (GPU) de audio del sistema y del micrófono."
 requires-python = ">=3.12"
 dependencies = [
-    # Motor: faster-whisper en la GPU; cuBLAS y cuDNN por pip (sin CUDA Toolkit).
-    "faster-whisper>=1.2.1",
-    "nvidia-cublas-cu12>=12.9",
-    "nvidia-cudnn-cu12>=9,<10",
+    # Motor: el paquete comun servicio-transcripcion-local (faster-whisper en GPU o CPU),
+    # con cuBLAS y cuDNN por pip en el extra [cuda], sin CUDA Toolkit. Se instala desde el
+    # wheel adjunto a su release de GitHub (sin git) y pip comprueba su SHA-256.
+    "servicio-transcripcion-local[cuda] @ https://github.com/TheShimmyXD/servicio-transcripcion-local/releases/download/v0.1.0/servicio_transcripcion_local-0.1.0-py3-none-any.whl#sha256=65371eb6fd2955dd627ded00bc957efe93fe14364248153f59e72f7a67aa7108",
     "numpy>=2",
     # Captura en Windows: WASAPI con loopback, puro Python y sin administrador.
     "soundcard>=0.4.6; sys_platform == 'win32'",

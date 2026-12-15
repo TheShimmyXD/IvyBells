@@ -117,23 +117,22 @@ def synthesize_speech(wav: Path) -> str:
 
 def transcribe_file(wav: Path, model_name: str, compute_type: str) -> dict:
     """Carga el modelo en el dispositivo elegido y transcribe el WAV dos veces."""
-    from services.service_whisper import load_audio, load_model, pick_device, transcribe
+    from services.service_whisper import load_audio, load_engine
 
     audio = load_audio(wav)
     duration_s = len(audio) / 16000
-    device = pick_device()
-    model, load_s = load_model(model_name, compute_type, device)
+    engine = load_engine(model_name, compute_type)
     passes: list[float] = []
     text = ""
     for _ in range(2):
         started = time.perf_counter()
-        segments = transcribe(model, audio, language="es", beam_size=5, vad_filter=False)
+        segments = engine.transcribe(audio, language="es", beam_size=5)
         passes.append(time.perf_counter() - started)
         text = " ".join(segment.text for segment in segments)
     return {
-        "device": device,
+        "device": engine.device,
         "duration_s": duration_s,
-        "load_s": load_s,
+        "load_s": engine.load_seconds,
         "passes_s": passes,
         "rtf": passes[-1] / duration_s,
         "text": text,

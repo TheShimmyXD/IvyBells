@@ -5,7 +5,7 @@ import wave
 import numpy as np
 import pytest
 
-from services.service_whisper import load_audio
+from services.service_whisper import TranscriptionError, load_audio
 
 
 def _write_wav(path, samples, rate=16000, channels=1):
@@ -29,5 +29,5 @@ def test_load_audio_returns_float32_in_unit_range(tmp_path):
 def test_load_audio_rejects_other_rates(tmp_path):
     path = tmp_path / "44k.wav"
     _write_wav(path, np.zeros(441, dtype=np.int16), rate=44100)
-    with pytest.raises(ValueError):
+    with pytest.raises(TranscriptionError):
         load_audio(path)

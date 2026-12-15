@@ -47,7 +47,7 @@ COMBO_TIMEOUT_S = 1800
 def _run_combo(args: argparse.Namespace, model_name: str, compute_type: str) -> dict:
     """Mide una combinación dentro de este proceso (el hijo) y devuelve su fila."""
     from services.service_gpu import VramSampler, memory_used_mib
-    from services.service_whisper import load_audio, load_model, transcribe
+    from services.service_whisper import load_audio, load_engine
 
     row: dict = {"model": model_name, "compute_type": compute_type}
     audios = {track: load_audio(Path(f"{args.audio_prefix}_{track}.wav")) for track in TRACKS}
@@ -59,10 +59,12 @@ def _run_combo(args: argparse.Namespace, model_name: str, compute_type: str) -> 
     options = {"language": args.language, "beam_size": args.beam_size, "vad_filter": True}
 
     with VramSampler() as sampler:
-        model, row["load_s"] = load_model(model_name, compute_type)
+        # El banco mide la GPU: sin ella falla en vez de pasar a la CPU.
+        engine = load_engine(model_name, compute_type, device="cuda")
+        row["load_s"] = engine.load_seconds
 
         started = time.perf_counter()
-        transcribe(model, audios["microfono"][: int(WARMUP_S * 16000)], **options)
+        engine.transcribe(audios["microfono"][: int(WARMUP_S * 16000)], **options)
         row["warmup_s"] = time.perf_counter() - started
 
         row["tracks"] = {}
@@ -70,7 +72,7 @@ def _run_combo(args: argparse.Namespace, model_name: str, compute_type: str) -> 
         for track, audio in audios.items():
             audio_s = len(audio) / 16000
             started = time.perf_counter()
-            segments = transcribe(model, audio, **options)
+            segments = engine.transcribe(audio, **options)
             compute_s = time.perf_counter() - started
             text = "\n".join(f"[{seg.start:7.2f}] {seg.text}" for seg in segments)
             health = text_health(" ".join(seg.text for seg in segments))
@@ -95,7 +97,7 @@ def _run_combo(args: argparse.Namespace, model_name: str, compute_type: str) -> 
         times: list[float] = []
         for _ in range(args.repeats):
             started = time.perf_counter()
-            window_segments = transcribe(model, window, **options)
+            window_segments = engine.transcribe(window, **options)
             times.append(time.perf_counter() - started)
         window_text = " ".join(seg.text for seg in window_segments)
         row["window"] = {

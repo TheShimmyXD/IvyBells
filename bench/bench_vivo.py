@@ -102,9 +102,9 @@ def main() -> None:
     if not sources or unknown:
         parser.error(f"--sources acepta {', '.join(TRACKS)}; recibido: {args.sources}")
 
-    from services.service_whisper import reexec_with_cuda_libraries
+    from services.service_whisper import prepare_cuda_libraries
 
-    reexec_with_cuda_libraries("bench.bench_vivo")
+    prepare_cuda_libraries("bench.bench_vivo")
     logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
 
     from services.service_gpu import gpu_identity
