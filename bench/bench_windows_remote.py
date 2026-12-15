@@ -84,7 +84,8 @@ def _report(args, wav: Path, live: dict, path, latency: dict, checks: dict) -> s
         f"# Motor remoto desde la VM win11 ({datetime.now():%Y-%m-%d %H:%M})",
         "",
         f"Orden: `python -m bench.bench_windows remote --wav {wav.name} --repeat {args.repeat} "
-        f"--model {args.model}` (`bench/bench_windows_remote.py`).",
+        f"{f'--tag {args.tag} ' if args.tag else ''}--model {args.model}` "
+        "(`bench/bench_windows_remote.py`).",
         "",
     ]
     if live["ready_s"] is None:

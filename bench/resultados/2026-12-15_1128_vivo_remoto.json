@@ -1,0 +1,76 @@
+{
+  "fecha": "2026-12-15_1128",
+  "equipo": {
+    "gpu": "NVIDIA GeForce GTX 1660 SUPER",
+    "driver": "580.196.07"
+  },
+  "versiones": {
+    "servicio-transcripcion-local": "0.2.0",
+    "faster-whisper": "1.2.1",
+    "ctranslate2": "4.8.3",
+    "nvidia-cublas-cu12": "12.9.2.10",
+    "nvidia-cudnn-cu12": "9.27.0.42"
+  },
+  "motor": {
+    "tipo": "remoto",
+    "servidor": "127.0.0.1:47615",
+    "dispositivo": "cuda"
+  },
+  "vram_mib": {
+    "antes": 1434,
+    "pico": 1562
+  },
+  "audio": {
+    "ellos": "f11b_sonido.wav"
+  },
+  "segundos": 180.0,
+  "opciones": {
+    "modelo": "large-v3-turbo",
+    "compute_type": "int8",
+    "bloque_s": 0.1,
+    "silencio_cierre_s": 0.5,
+    "intervalo_provisional_s": null,
+    "frase_max_s": 20.0
+  },
+  "atraso_max_s": 0.0,
+  "frases_finales": 19,
+  "provisionales": 22,
+  "latencia_final_s": {
+    "mediana": 1.453,
+    "p90": 2.073,
+    "max": 2.089,
+    "valores": [
+      1.81,
+      1.453,
+      1.095,
+      1.984,
+      1.163,
+      1.406,
+      1.982,
+      2.073,
+      1.116,
+      1.061,
+      1.083,
+      1.99,
+      1.973,
+      1.163,
+      1.076,
+      1.502,
+      1.716,
+      1.169,
+      2.089
+    ]
+  },
+  "por_fuente": {
+    "ellos": {
+      "frases_finales": 19,
+      "mediana": 1.453,
+      "p90": 2.073,
+      "max": 2.089
+    }
+  },
+  "primer_provisional_s": {
+    "mediana": 3.067,
+    "p90": 4.085
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "fecha": "2026-12-15_1143",
+  "equipo": {
+    "gpu": "NVIDIA GeForce GTX 1660 SUPER",
+    "driver": "580.196.07"
+  },
+  "segundos": 480.0,
+  "muestras": 2159,
+  "vram_mib": {
+    "antes": 1549,
+    "pico": 1832
+  }
+}
