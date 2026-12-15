@@ -115,8 +115,15 @@ def run_listening(
 
 
 def run_cli(model: str, compute_type: str) -> int:
-    """Corre la sesión hasta Ctrl+C; devuelve el código de salida del proceso."""
-    listening = build_live()
+    """
+    Corre la sesión hasta Ctrl+C; devuelve el código de salida del proceso.
+
+    El motor es el de Configuración (local o remoto), como en la ventana: el archivo de
+    ajustes se relee al iniciar la escucha.
+    """
+    from config import load_app_config
+
+    listening = build_live(remote=lambda: load_app_config().remote_engine)
     devices = listening.default_devices()
     if not devices:
         logger.error("No hay ninguna fuente de captura")

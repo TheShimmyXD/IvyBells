@@ -153,8 +153,8 @@ def _play(wav: Path) -> None:
     soundcard.default_speaker().play(load_audio(wav), samplerate=16000)
 
 
-def run_live(wav: Path, model_name: str, tail_s: float, log_path: Path) -> dict:
-    """`main.py --cli` con el WAV sonando por el parlante; devuelve lo que dejó."""
+def run_live(wav: Path, model_name: str, tail_s: float, log_path: Path, repeat: int = 1) -> dict:
+    """`main.py --cli` con el WAV sonando `repeat` veces por el parlante; devuelve lo que dejó."""
     before = set(TRANSCRIPTS_DIR.glob("*.md")) if TRANSCRIPTS_DIR.is_dir() else set()
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     with log_path.open("w", encoding="utf-8") as log:
@@ -173,7 +173,8 @@ def run_live(wav: Path, model_name: str, tail_s: float, log_path: Path) -> dict:
                 return {"ready_s": None, "log": log_path.read_text(encoding="utf-8")}
             time.sleep(1.0)
         ready_s = time.monotonic() - started
-        _play(wav)
+        for _ in range(repeat):
+            _play(wav)
         time.sleep(tail_s)
         proc.send_signal(signal.CTRL_BREAK_EVENT)
         try:

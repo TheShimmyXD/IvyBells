@@ -14,7 +14,8 @@ loopback ("Ellos") y del micrófono ("Tú") con `WasapiCapture`, y deja la tabla
 `bench/resultados/<fecha>_w11_captura.md`. Sale con 1 si no cumple el criterio.
 `engine` está en `bench/bench_windows_engine.py` (DLL de CUDA, CPU y `main.py --cli`);
 `window`, en `bench/bench_windows_window.py` (IvyBells.exe: API al abrir, 0 Python al cerrar);
-`install`, en `bench/bench_windows_install.py` (install.ps1 en un clon y la ventana del menú).
+`install`, en `bench/bench_windows_install.py` (install.ps1 en un clon y la ventana del menú);
+`remote`, en `bench/bench_windows_remote.py` (main.py --cli con el motor de la GPU del host).
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ import numpy as np
 
 from bench.bench_windows_engine import add_engine_parser, run_engine
 from bench.bench_windows_install import add_install_parser, run_install
+from bench.bench_windows_remote import add_remote_parser, run_remote
 from bench.bench_windows_window import add_window_parser, run_window
 from domain.bench.capture_check import (
     analyze_windows,
@@ -215,6 +217,7 @@ def main() -> None:
     add_engine_parser(commands)
     add_window_parser(commands)
     add_install_parser(commands)
+    add_remote_parser(commands)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     if sys.platform != "win32":
@@ -226,6 +229,7 @@ def main() -> None:
         "engine": run_engine,
         "window": run_window,
         "install": run_install,
+        "remote": run_remote,
     }
     handler = handlers[args.command]
     sys.exit(handler(args))
