@@ -11,10 +11,10 @@ logger = logging.getLogger(__name__)
 
 
 def list_sources() -> None:
-    """Muestra en el log las dos fuentes de captura que encuentra PipeWire."""
-    from services.service_pipewire import read_capture_sources
+    """Muestra en el log las dos fuentes de captura que encuentra el sistema de audio."""
+    from services.service_audio import read_source_choices
 
-    capture = read_capture_sources()
+    capture = read_source_choices().selected
     logger.info("Lo que suena: %s", capture.monitor.name if capture.monitor else "no encontrada")
     logger.info(
         "Micrófono:    %s", capture.microphone.name if capture.microphone else "no encontrado"

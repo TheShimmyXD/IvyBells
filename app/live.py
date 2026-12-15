@@ -28,8 +28,9 @@ from domain.transcription.engine import (
 from domain.transcription.live_state import LiveLogic
 from domain.transcription.live_view import SOURCES, LatencyTracker, LiveTranscript, resolve_device
 from domain.transcription.transcript_markdown import format_latency_footer, format_latency_line
-from services.service_capture import AudioCapture, BlockCallback
-from services.service_live import CaptureFactory, LiveSession
+from services.service_audio import PlatformCapture
+from services.service_capture import BlockCallback
+from services.service_live import Capture, CaptureFactory, LiveSession
 from services.service_transcript import TranscriptWriter
 
 logger = logging.getLogger(__name__)
@@ -100,7 +101,7 @@ class ListeningRun:
         stop_event: threading.Event,
         request_id: int,
         callbacks: RunCallbacks,
-        capture_factory: CaptureFactory = AudioCapture,
+        capture_factory: CaptureFactory = PlatformCapture,
         closed: Iterable[str] = (),
     ) -> None:
         self._engine_factory = engine_factory
@@ -181,7 +182,7 @@ class ListeningRun:
             logger.info("Latencia final del tramo: %s", "; ".join(lines))
         return format_latency_footer(summaries)
 
-    def _timed_capture(self, source: str, device: str, on_block: BlockCallback) -> AudioCapture:
+    def _timed_capture(self, source: str, device: str, on_block: BlockCallback) -> Capture:
         """La captura de siempre, marcando cuándo llegó el primer bloque (origen de la latencia)."""
 
         def on_timed_block(block_source: str, samples: np.ndarray) -> None:
@@ -204,7 +205,7 @@ class LiveListening:
         transcripts_dir: Path,
         closed_sources: Iterable[str] = (),
         *,
-        capture_factory: CaptureFactory = AudioCapture,
+        capture_factory: CaptureFactory = PlatformCapture,
     ) -> None:
         self._engine_factory = engine_factory
         self._capture_factory = capture_factory
@@ -254,8 +255,8 @@ class LiveListening:
         return True
 
     def read_sources(self):
-        """Fuentes de PipeWire por tipo y las elegidas por defecto (`SourceChoices`)."""
-        from services.service_pipewire import read_source_choices
+        """Fuentes del sistema de audio por tipo y las elegidas por defecto (`SourceChoices`)."""
+        from services.service_audio import read_source_choices
 
         return read_source_choices()
 

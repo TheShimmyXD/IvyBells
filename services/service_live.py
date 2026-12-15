@@ -12,17 +12,33 @@ import logging
 import queue
 import threading
 from collections.abc import Callable, Iterable
+from typing import Protocol
 
 import numpy as np
 
 from domain.transcription.engine import TranscriptionEngine
-from services.service_capture import AudioCapture, BlockCallback
+from services.service_audio import PlatformCapture
+from services.service_capture import BlockCallback
 
 logger = logging.getLogger(__name__)
 
 QUEUE_POLL_S = 0.2
 
-CaptureFactory = Callable[[str, str, BlockCallback], AudioCapture]
+
+class Capture(Protocol):
+    """Una captura de audio: `AudioCapture` (PipeWire) o `WasapiCapture` (Windows)."""
+
+    source: str
+
+    @property
+    def is_alive(self) -> bool: ...
+
+    def start(self) -> None: ...
+
+    def stop(self) -> None: ...
+
+
+CaptureFactory = Callable[[str, str, BlockCallback], Capture]
 
 
 class LiveSession:
@@ -32,7 +48,7 @@ class LiveSession:
         self,
         engine: TranscriptionEngine,
         devices: dict[str, str],
-        capture_factory: CaptureFactory = AudioCapture,
+        capture_factory: CaptureFactory = PlatformCapture,
         closed: Iterable[str] = (),
     ) -> None:
         self._engine = engine
