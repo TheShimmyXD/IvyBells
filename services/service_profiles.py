@@ -99,8 +99,11 @@ class ProfileStore:
 def write_if_changed(path: Path, text: str) -> bool:
     """Escribe `text` solo si el archivo no lo tiene ya; True si escribió."""
     # Sin traducir saltos (newline=""): se compara y se escribe tal cual, también en Windows.
-    if path.is_file() and path.read_text(encoding="utf-8", newline="") == text:
-        return False
+    # Con open y no read_text(newline=...), que solo existe desde Python 3.13.
+    if path.is_file():
+        with path.open(encoding="utf-8", newline="") as handle:
+            if handle.read() == text:
+                return False
     path.parent.mkdir(parents=True, exist_ok=True)
     # Temporal y reemplazo: quien lee desde otro hilo nunca ve el archivo a medias.
     partial = path.with_name(path.name + ".tmp")
