@@ -11,7 +11,7 @@ dependencies = [
     # Motor: el paquete comun servicio-transcripcion-local (faster-whisper en GPU o CPU),
     # con cuBLAS y cuDNN por pip en el extra [cuda], sin CUDA Toolkit. Se instala desde el
     # wheel adjunto a su release de GitHub (sin git) y pip comprueba su SHA-256.
-    "servicio-transcripcion-local[cuda] @ https://github.com/TheShimmyXD/servicio-transcripcion-local/releases/download/v0.1.0/servicio_transcripcion_local-0.1.0-py3-none-any.whl#sha256=65371eb6fd2955dd627ded00bc957efe93fe14364248153f59e72f7a67aa7108",
+    "servicio-transcripcion-local[cuda] @ https://github.com/TheShimmyXD/servicio-transcripcion-local/releases/download/v0.2.0/servicio_transcripcion_local-0.2.0-py3-none-any.whl#sha256=e604aa9f6c5434efb47dc0b1da9eb4e2c2ed5de9a403eb0c5d70c33aa7888131",
     "numpy>=2",
     # Captura en Windows: WASAPI con loopback, puro Python y sin administrador.
     "soundcard>=0.4.6; sys_platform == 'win32'",
