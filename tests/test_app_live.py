@@ -45,6 +45,8 @@ class _OpenCapture(_FakeCapture):
 class _FakeEngine:
     """Un provisional con el primer bloque y un final con el tercero."""
 
+    device = "cuda"
+
     def __init__(self, on_event):
         self._on_event = on_event
         self.fed = 0
@@ -137,6 +139,8 @@ def test_channel_closed_before_the_session_never_reaches_the_engine(tmp_path):
 
 class _CountingEngine:
     """Un final por bloque; con `on_last` llama algo en el último (por ejemplo, Guardar)."""
+
+    device = "cuda"
 
     def __init__(self, on_event, finals, on_last=None):
         self._on_event = on_event
@@ -293,3 +297,17 @@ def test_chosen_devices_follow_the_window_rules(tmp_path):
     assert listening.chosen_devices({}) == {"ellos": "salida.monitor", "tu": "mic.interno"}
     assert listening.chosen_devices({"tu": "mic.usb"})["tu"] == "mic.usb"
     assert listening.chosen_devices({"tu": "mic.desconectado"})["tu"] == "mic.interno"
+
+
+def test_run_on_cpu_says_so_in_markdown_and_loaded(tmp_path):
+    def factory(on_event, _model, _compute_type):
+        engine = _FakeEngine(on_event)
+        engine.device = "cpu"
+        return engine
+
+    run, got = _recorded_run(tmp_path, factory)
+    run.run()
+
+    assert got["loaded"][0][2] == "cpu"
+    text = got["finished"][0][0]["path"].read_text(encoding="utf-8")
+    assert "small int8 en CPU" in text

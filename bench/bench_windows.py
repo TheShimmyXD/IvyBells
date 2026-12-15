@@ -4,11 +4,13 @@ Banco de Windows: dispositivos WASAPI y captura con tonos y silencios (corre en 
 Uso (desde la raíz del repositorio, en Windows):
     .venv\\Scripts\\python -m bench.bench_windows devices
     .venv\\Scripts\\python -m bench.bench_windows capture --seconds 60
+    .venv\\Scripts\\python -m bench.bench_windows engine --live
 
 `devices` deja la muestra real en `tests/fixtures/wasapi/<fecha>_devices.json`.
 `capture` reproduce tonos y silencios por el parlante predeterminado, los graba de su
 loopback ("Ellos") y del micrófono ("Tú") con `WasapiCapture`, y deja la tabla en
 `bench/resultados/<fecha>_w11_captura.md`. Sale con 1 si no cumple el criterio.
+`engine` está en `bench/bench_windows_engine.py` (DLL de CUDA, CPU y `main.py --cli`).
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from importlib.metadata import version
 
 import numpy as np
 
+from bench.bench_windows_engine import add_engine_parser, run_engine
 from domain.bench.capture_check import (
     analyze_windows,
     bytes_per_second,
@@ -203,12 +206,14 @@ def main() -> None:
     commands.add_parser("devices", help="muestra de los dispositivos WASAPI")
     capture = commands.add_parser("capture", help="tonos y silencios por el loopback")
     capture.add_argument("--seconds", type=float, default=60.0)
+    add_engine_parser(commands)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     if sys.platform != "win32":
         logger.error("Este banco corre en Windows (soundcard y WASAPI)")
         sys.exit(1)
-    handler = run_devices if args.command == "devices" else run_capture
+    handlers = {"devices": run_devices, "capture": run_capture, "engine": run_engine}
+    handler = handlers[args.command]
     sys.exit(handler(args))
 
 

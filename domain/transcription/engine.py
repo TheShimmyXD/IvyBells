@@ -37,6 +37,9 @@ EventCallback = Callable[[TranscriptEvent], None]
 class TranscriptionEngine(Protocol):
     """Motor en vivo: recibe audio por fuente y avisa con eventos provisionales y finales."""
 
+    # Dónde corre tras `start`: `cuda` o `cpu` (vacío si el motor no lo distingue).
+    device: str
+
     def start(self) -> None:
         """Prepara el motor (carga el modelo) antes del primer `feed`."""
 

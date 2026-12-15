@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from domain.transcription.live_state import CAPTURE_LOST, LiveLogic, LiveState
+from domain.transcription.live_state import CAPTURE_LOST, CPU_NOTICE, LiveLogic, LiveState
 
 
 def test_normal_cycle():
@@ -50,3 +50,15 @@ def test_failure_survives_finished_and_allows_restart():
     assert logic.can_start
     assert logic.start("small")["ok"]
     assert logic.message == ""
+
+
+def test_cpu_fallback_is_visible_in_status():
+    logic = LiveLogic()
+    logic.start("large-v3-turbo")
+    payload = logic.loaded("cpu")
+    assert payload["status"] == CPU_NOTICE
+    logic.stop()
+    logic.finished()
+    logic.start("large-v3-turbo")
+    logic.loaded("cuda")
+    assert logic.status == "Escuchando"

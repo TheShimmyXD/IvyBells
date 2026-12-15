@@ -45,6 +45,8 @@ class _OpenCapture:
 class _FakeEngine:
     """Un provisional con el primer bloque y un final con el tercero."""
 
+    device = "cuda"
+
     def __init__(self, on_event):
         self._on_event = on_event
         self.fed = 0

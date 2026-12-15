@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import shutil
 import subprocess
 import threading
 
@@ -22,6 +23,11 @@ def _query_gpu(field: str) -> str:
     return result.stdout.strip().splitlines()[0].strip()
 
 
+def has_nvidia_smi() -> bool:
+    """Si `nvidia-smi` está en el PATH (sin driver de NVIDIA, como en Windows sin GPU, no)."""
+    return shutil.which("nvidia-smi") is not None
+
+
 def memory_used_mib() -> int:
     """VRAM ocupada ahora mismo en la GPU 0, en MiB, según nvidia-smi."""
     return int(_query_gpu("memory.used"))
@@ -29,6 +35,8 @@ def memory_used_mib() -> int:
 
 def gpu_identity() -> dict[str, str]:
     """Nombre de la GPU y versión del driver, para fechar cada corrida del banco."""
+    if not has_nvidia_smi():
+        return {"gpu": "sin nvidia-smi", "driver": "sin nvidia-smi"}
     try:
         return {"gpu": _query_gpu("name"), "driver": _query_gpu("driver_version")}
     except (OSError, subprocess.SubprocessError, IndexError) as exc:
@@ -59,9 +67,13 @@ class VramSampler:
             self._stop.wait(self.period_s)
 
     def __enter__(self) -> VramSampler:
+        if not has_nvidia_smi():
+            logger.warning("Sin nvidia-smi: la VRAM no se mide")
+            return self
         self._thread.start()
         return self
 
     def __exit__(self, *exc_info: object) -> None:
         self._stop.set()
-        self._thread.join()
+        if self._thread.is_alive():
+            self._thread.join()

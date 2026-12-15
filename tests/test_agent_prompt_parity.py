@@ -66,6 +66,8 @@ class _OpenCapture:
 class _FakeEngine:
     """Con el primer bloque de cada canal suelta todas sus frases finales de la muestra."""
 
+    device = "cuda"
+
     def __init__(self, on_event):
         self._on_event = on_event
         self._done: set[str] = set()

@@ -52,10 +52,10 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.cli or args.api:
-        # La GPU necesita LD_LIBRARY_PATH desde el arranque: relanza el proceso si falta.
-        from services.service_whisper import reexec_with_cuda_libraries
+        # cuBLAS y cuDNN al alcance del motor: en Linux relanza con LD_LIBRARY_PATH.
+        from services.service_whisper import prepare_cuda_libraries
 
-        reexec_with_cuda_libraries("main")
+        prepare_cuda_libraries("main")
     setup_logging()
     if args.install_launcher:
         install_launcher()

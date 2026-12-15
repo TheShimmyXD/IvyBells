@@ -88,6 +88,9 @@ def run_listening(
     def on_state(payload: dict) -> None:
         if payload.get("state") is LiveState.ERROR:
             failed.append(payload.get("message", ""))
+        elif payload.get("state") is LiveState.LISTENING:
+            # Sin GPU el estado lo dice ("Escuchando en CPU ..."): que se vea en la consola.
+            logger.info("%s", payload.get("status", ""))
 
     listening.attach(tasks.put, LiveListeners(state=on_state, event=printer))
     listening.start(model, devices, compute_type)
@@ -116,7 +119,7 @@ def run_cli(model: str, compute_type: str) -> int:
     listening = build_live()
     devices = listening.default_devices()
     if not devices:
-        logger.error("PipeWire no dio ninguna fuente de captura")
+        logger.error("No hay ninguna fuente de captura")
         return 1
     for source, device in devices.items():
         logger.info("%s: %s", source_label(source), device)
@@ -125,5 +128,8 @@ def run_cli(model: str, compute_type: str) -> int:
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
     stop = threading.Event()
     signal.signal(signal.SIGINT, lambda _signum, _frame: stop.set())
+    if hasattr(signal, "SIGBREAK"):
+        # Windows: Ctrl+Break, o CTRL_BREAK_EVENT desde otro proceso (el banco).
+        signal.signal(signal.SIGBREAK, lambda _signum, _frame: stop.set())
     logger.info("Transcribiendo en vivo; Ctrl+C para terminar")
     return run_listening(listening, model, compute_type, devices, stop)

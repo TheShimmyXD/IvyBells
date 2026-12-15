@@ -54,6 +54,8 @@ class _OpenCapture:
 class _FakeEngine:
     """Por canal: un provisional con el primer bloque y su frase final con el tercero."""
 
+    device = "cuda"
+
     def __init__(self, on_event):
         self._on_event = on_event
         self._fed: dict[str, int] = {}

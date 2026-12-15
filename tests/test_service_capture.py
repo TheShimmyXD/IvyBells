@@ -61,6 +61,8 @@ class _FakeCapture:
 
 
 class _FakeEngine:
+    device = "cuda"
+
     def __init__(self):
         self.fed: list[tuple[str, float]] = []
         self.calls: list[tuple] = []

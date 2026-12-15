@@ -71,8 +71,9 @@ class RunCallbacks:
     """
     Avisos de una corrida, en el hilo de la escucha.
 
-    loaded(datetime, bool) -> modelo listo; hora de inicio del tramo y si es el primero
-                              del `.md` (los siguientes se reanudan en el mismo).
+    loaded(datetime, bool, str) -> modelo listo; hora de inicio del tramo, si es el
+                              primero del `.md` (los siguientes se reanudan en el mismo)
+                              y dónde corre el motor (`cuda` o `cpu`).
     event(TranscriptEvent) -> texto provisional o final de una fuente.
     latency(float, float)  -> última latencia final y su mediana, en segundos.
     failed(str)            -> motivo de la falla, en una línea.
@@ -80,7 +81,7 @@ class RunCallbacks:
                               (las de toda la apertura).
     """
 
-    loaded: Callable[[datetime, bool], None] = ignore
+    loaded: Callable[[datetime, bool, str], None] = ignore
     event: Callable[[TranscriptEvent], None] = ignore
     latency: Callable[[float, float], None] = ignore
     failed: Callable[[str], None] = ignore
@@ -142,15 +143,17 @@ class ListeningRun:
                     handler(event)
 
             engine = self._engine_factory(dispatch, self._model, self._compute_type)
-            logger.info("Cargando %s %s en la GPU...", self._model, self._compute_type)
+            logger.info("Cargando %s %s...", self._model, self._compute_type)
             engine.start()
             if self._stop_event.is_set():
                 return
             started = datetime.now()
-            is_new = writer.begin(started, f"{self._model} {self._compute_type}", self._devices)
+            device = engine.device or "cuda"
+            label = f"{self._model} {self._compute_type}" + (" en CPU" if device == "cpu" else "")
+            is_new = writer.begin(started, label, self._devices)
             began = True
             handlers += [writer.add, self._on_event]
-            callbacks.loaded(started, is_new)
+            callbacks.loaded(started, is_new, device)
             with self._lock:
                 session = self._session = LiveSession(
                     engine, self._devices, self._timed_capture, closed=self._closed
@@ -345,7 +348,7 @@ class LiveListening:
 
     # -- Avisos de la corrida (ya en el hilo dueño) ---------------
 
-    def on_loaded(self, started: datetime, is_new: bool = True) -> None:
+    def on_loaded(self, started: datetime, is_new: bool = True, device: str = "cuda") -> None:
         if is_new:
             self.transcript.reset(started)
             self.listeners.session_started()
@@ -354,7 +357,7 @@ class LiveListening:
             self.listeners.session_resumed()
         for source in SOURCES:
             self.listeners.transcript(source)
-        self.listeners.state(self.logic.loaded())
+        self.listeners.state(self.logic.loaded(device))
 
     def on_event(self, event: TranscriptEvent) -> None:
         self.transcript.apply(event)

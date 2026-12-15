@@ -25,6 +25,8 @@ class LiveState(StrEnum):
 
 
 CAPTURE_LOST = "La captura de audio se detuvo"
+# Sin GPU NVIDIA el motor corre en el procesador: funciona, pero tarda mucho más.
+CPU_NOTICE = "Escuchando en CPU (sin GPU NVIDIA): el texto tarda mucho más"
 
 
 class LiveLogic:
@@ -32,6 +34,7 @@ class LiveLogic:
         self.state = LiveState.STOPPED
         self.message = ""
         self.model = ""
+        self.device = ""
 
     @property
     def is_busy(self) -> bool:
@@ -49,9 +52,9 @@ class LiveLogic:
     def status(self) -> str:
         """Texto corto para la línea de estado."""
         if self.state is LiveState.LOADING:
-            return f"Cargando {self.model} en la GPU..."
+            return f"Cargando {self.model}..."
         if self.state is LiveState.LISTENING:
-            return "Escuchando"
+            return CPU_NOTICE if self.device == "cpu" else "Escuchando"
         if self.state is LiveState.STOPPING:
             return "Deteniendo..."
         if self.state is LiveState.ERROR:
@@ -63,13 +66,16 @@ class LiveLogic:
             return self._payload(False, "Ya hay una escucha en curso")
         self.state = LiveState.LOADING
         self.model = model
+        self.device = ""
         self.message = ""
         return self._payload(True)
 
-    def loaded(self) -> dict:
+    def loaded(self, device: str = "cuda") -> dict:
+        """Modelo listo en `device` (`cuda` o `cpu`, como lo eligió el motor)."""
         if self.state is not LiveState.LOADING:
             return self._payload(False, "No se estaba cargando un modelo")
         self.state = LiveState.LISTENING
+        self.device = device
         return self._payload(True)
 
     def stop(self) -> dict:

@@ -70,7 +70,7 @@ class StreamingEngine:
         on_event: EventCallback,
         recognizer: Recognizer | None = None,
         vad: VadFn | None = None,
-        load: Callable[[], tuple[Recognizer, VadFn]] | None = None,
+        load: Callable[[], tuple[Recognizer, VadFn, str]] | None = None,
         clock: Callable[[], float] = time.perf_counter,
         partial_interval_s: float = PARTIAL_INTERVAL_S,
     ) -> None:
@@ -79,6 +79,8 @@ class StreamingEngine:
         self._recognizer = recognizer
         self._vad = vad
         self._load = load
+        # Dónde corre el reconocedor (`cuda` o `cpu`); se sabe al cargar.
+        self.device = ""
         self._clock = clock
         self._first_feed_at: float | None = None
         self._last_call_end = float("-inf")
@@ -87,7 +89,7 @@ class StreamingEngine:
 
     def start(self) -> None:
         if self._load is not None and self._recognizer is None:
-            self._recognizer, self._vad = self._load()
+            self._recognizer, self._vad, self.device = self._load()
 
     def feed(self, source: str, samples: np.ndarray) -> None:
         stream = self._streams.setdefault(source, _SourceStream())
@@ -226,14 +228,21 @@ def create_whisper_engine(
     beam_size: int = 5,
     partial_interval_s: float = PARTIAL_INTERVAL_S,
 ) -> StreamingEngine:
-    """Motor con faster-whisper en la GPU y el VAD Silero; el modelo se carga en `start`."""
+    """
+    Motor con faster-whisper y el VAD Silero; el modelo se carga en `start`.
 
-    def load() -> tuple[Recognizer, VadFn]:
+    Usa la GPU NVIDIA si CTranslate2 la ve y, si no, el procesador.
+    """
+
+    def load() -> tuple[Recognizer, VadFn, str]:
         from services.service_vad import SileroVad
-        from services.service_whisper import load_model, transcribe
+        from services.service_whisper import load_model, pick_device, transcribe
 
-        model, load_s = load_model(model_name, compute_type)
-        logger.info("Modelo %s %s cargado en %.1f s", model_name, compute_type, load_s)
+        device = pick_device()
+        model, load_s = load_model(model_name, compute_type, device)
+        logger.info(
+            "Modelo %s %s cargado en %s en %.1f s", model_name, compute_type, device, load_s
+        )
 
         def recognize(audio: np.ndarray) -> str:
             segments = transcribe(
@@ -241,6 +250,6 @@ def create_whisper_engine(
             )
             return " ".join(segment.text for segment in segments)
 
-        return recognize, SileroVad()
+        return recognize, SileroVad(), device
 
     return StreamingEngine(on_event, load=load, partial_interval_s=partial_interval_s)
