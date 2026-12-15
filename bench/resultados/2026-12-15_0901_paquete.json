@@ -1,0 +1,50 @@
+{
+  "fecha": "2026-12-15_0901",
+  "equipo": {
+    "gpu": "NVIDIA GeForce GTX 1660 SUPER",
+    "driver": "580.196.07"
+  },
+  "versiones": {
+    "servicio-transcripcion-local": "0.1.0",
+    "faster-whisper": "1.2.1",
+    "ctranslate2": "4.8.3",
+    "nvidia-cublas-cu12": "12.9.2.10",
+    "nvidia-cudnn-cu12": "9.27.0.42"
+  },
+  "paquete_commit": "fd5c1fa",
+  "modelo": "large-v3-turbo",
+  "opciones": {
+    "language": "es",
+    "beam_size": 5,
+    "vad_filter": true,
+    "words": false
+  },
+  "audio": "f11b",
+  "filas": [
+    {
+      "device_requested": "cuda",
+      "vram_baseline_mib": 315,
+      "tracks": {
+        "sonido": {
+          "audio_s": 180.0,
+          "compute_s": 11.416,
+          "rtf": 0.0634,
+          "segments": 21,
+          "words": 0
+        },
+        "microfono": {
+          "audio_s": 180.0,
+          "compute_s": 15.322,
+          "rtf": 0.0851,
+          "segments": 35,
+          "words": 0
+        }
+      },
+      "device": "cuda",
+      "compute_type": "int8",
+      "load_s": 4.625,
+      "warmup_s": 0.034,
+      "vram_peak_mib": 1334
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "fecha": "2026-12-15_0900",
+  "equipo": {
+    "gpu": "NVIDIA GeForce GTX 1660 SUPER",
+    "driver": "580.196.07"
+  },
+  "versiones": {
+    "faster-whisper": "1.2.1",
+    "ctranslate2": "4.8.3",
+    "nvidia-cublas-cu12": "12.9.2.10",
+    "nvidia-cudnn-cu12": "9.27.0.42"
+  },
+  "audio": {
+    "sonido": "f11b_sonido.wav",
+    "microfono": "f11b_microfono.wav"
+  },
+  "opciones": {
+    "language": "es",
+    "beam_size": 5,
+    "vad_filter": true,
+    "ventana_s": 5.0,
+    "repeticiones_ventana": 5
+  },
+  "filas": [
+    {
+      "model": "large-v3-turbo",
+      "compute_type": "int8",
+      "vram_baseline_mib": 312,
+      "load_s": 12.651888515999872,
+      "warmup_s": 0.3012104110002838,
+      "tracks": {
+        "sonido": {
+          "audio_s": 180.0,
+          "compute_s": 9.079,
+          "rtf": 0.0504,
+          "segments": 16,
+          "words": 132,
+          "letter_ratio": 0.934,
+          "looks_broken": false
+        },
+        "microfono": {
+          "audio_s": 180.0,
+          "compute_s": 14.71,
+          "rtf": 0.0817,
+          "segments": 46,
+          "words": 322,
+          "letter_ratio": 0.946,
+          "looks_broken": false
+        }
+      },
+      "window": {
+        "start_s": 10.83,
+        "times_s": [
+          1.139,
+          1.135,
+          1.129,
+          1.122,
+          1.126
+        ],
+        "median_s": 1.129,
+        "looks_broken": false
+      },
+      "vram_peak_mib": 1304
+    }
+  ]
+}
