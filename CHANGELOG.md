@@ -16,6 +16,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   cerrar.
 - La consola lanzada desde otro proceso que ya había preparado CUDA (el banco del motor) no
   cargaba cuBLAS. Arreglado en servicio-transcripcion-local v0.2.1, que ahora se instala.
+- El servidor del motor remoto rechazaba al segundo cliente con un RST en Windows y el cliente
+  podía no leer el «ocupado» (WinError 10053). Ahora manda el error y cierra en orden.
 
 ## [0.3.1] - 2026-12-15
 
