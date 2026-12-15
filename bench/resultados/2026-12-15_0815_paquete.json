@@ -1,0 +1,43 @@
+{
+  "fecha": "2026-12-15_0815",
+  "equipo": {
+    "gpu": "sin nvidia-smi",
+    "driver": "sin nvidia-smi"
+  },
+  "versiones": {
+    "servicio-transcripcion-local": "0.1.0",
+    "faster-whisper": "1.2.1",
+    "ctranslate2": "4.8.3",
+    "nvidia-cublas-cu12": "12.9.2.10",
+    "nvidia-cudnn-cu12": "9.27.0.42"
+  },
+  "paquete_commit": "fd5c1fa",
+  "modelo": "large-v3-turbo",
+  "opciones": {
+    "language": "es",
+    "beam_size": 5,
+    "vad_filter": true,
+    "words": true
+  },
+  "audio": "f11b",
+  "filas": [
+    {
+      "device_requested": "cpu",
+      "vram_baseline_mib": 0,
+      "tracks": {
+        "sonido": {
+          "audio_s": 180.0,
+          "compute_s": 46.715,
+          "rtf": 0.2595,
+          "segments": 16,
+          "words": 132
+        }
+      },
+      "device": "cpu",
+      "compute_type": "int8",
+      "load_s": 6.527,
+      "warmup_s": 0.165,
+      "vram_peak_mib": 0
+    }
+  ]
+}
