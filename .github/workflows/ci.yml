@@ -36,7 +36,7 @@ jobs:
           python -m pip install "./vendor/jacck_common[webapi]"
           # El paquete comun sin el motor: las pruebas usan un motor falso.
           python -m pip install --no-deps \
-            "servicio-transcripcion-local @ https://github.com/TheShimmyXD/servicio-transcripcion-local/releases/download/v0.2.0/servicio_transcripcion_local-0.2.0-py3-none-any.whl#sha256=e604aa9f6c5434efb47dc0b1da9eb4e2c2ed5de9a403eb0c5d70c33aa7888131"
+            "servicio-transcripcion-local @ https://github.com/TheShimmyXD/servicio-transcripcion-local/releases/download/v0.2.1/servicio_transcripcion_local-0.2.1-py3-none-any.whl#sha256=9e249875f51666c5e17e8df5622d539eafdfd0710804c22f932e8b86d01a2994"
           python -m pip install ruff==0.17.1 pytest==9.1.1 httpx==0.28.1 \
             numpy==2.5.4 pypdf==6.21.1 python-docx==1.2.0 fonttools==4.68.0 brotli==1.2.1
       - name: ruff
