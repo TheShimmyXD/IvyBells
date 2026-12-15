@@ -73,7 +73,7 @@ de una llamada real (2026-11-19, 125 frases de «Ellos»); el resto, del banco d
   `pactl`/`parec` (paquete `pulseaudio-utils`).
   O Windows 11 (más abajo, «En Windows 11»).
 - Una GPU NVIDIA con su driver.
-- Python 3.13 o superior con `venv` (en Debian/Ubuntu/Mint: `python3-venv`).
+- Python 3.12 o superior con `venv` (en Debian/Ubuntu/Mint: `python3-venv`).
 - Para el módulo Agente, la CLI de [Claude Code](https://claude.com/claude-code)
   con una sesión iniciada. La transcripción funciona sin ella.
 - Para la ventana: Node (npm) y Rust (cargo), los dos sin sudo (nvm y rustup),
@@ -119,7 +119,7 @@ Para abrirlo sin el menú:
 
 ### En Windows 11
 
-Hace falta Python 3.13 o superior, instalado para tu usuario desde
+Hace falta Python 3.12 o superior, instalado para tu usuario desde
 [python.org](https://www.python.org/downloads/windows/) (sin administrador). En
 PowerShell:
 

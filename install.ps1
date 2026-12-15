@@ -33,7 +33,7 @@ function Invoke-Native([string]$What, [string]$File, [string[]]$Arguments) {
 
 function Test-Python([string]$Candidate) {
     if (-not $Candidate) { return $false }
-    & $Candidate -c "import sys; sys.exit(0 if sys.version_info >= (3, 13) else 1)" *> $null
+    & $Candidate -c "import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)" *> $null
     return $LASTEXITCODE -eq 0
 }
 
@@ -56,7 +56,7 @@ function Find-Python {
 
 $Py = Find-Python
 if (-not $Py) {
-    Fail ("IvyBells necesita Python 3.13 o superior. Instalalo desde python.org para tu " +
+    Fail ("IvyBells necesita Python 3.12 o superior. Instalalo desde python.org para tu " +
         "usuario (sin administrador) o indica otro con -Python C:\ruta\python.exe")
 }
 Write-Host "Python: $Py"

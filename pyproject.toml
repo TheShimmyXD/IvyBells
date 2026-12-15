@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ivybells"
-version = "0.2.1"
+version = "0.3.0"
 description = "Transcripción en tiempo real local (GPU) de audio del sistema y del micrófono."
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 dependencies = [
     # Motor: faster-whisper en la GPU; cuBLAS y cuDNN por pip (sin CUDA Toolkit).
     "faster-whisper>=1.2.1",
@@ -44,7 +44,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py313"
+target-version = "py312"
 # .claude/ guarda skills del agente: no son código del proyecto.
 # vendor/jacck_common es copia de otro proyecto: se revisa alla.
 extend-exclude = ["resources", ".claude", "vendor/jacck_common"]
