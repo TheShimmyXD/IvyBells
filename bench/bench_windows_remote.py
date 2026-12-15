@@ -9,8 +9,8 @@ Lanza `main.py --cli`, reproduce el WAV por el parlante las veces pedidas y la d
 CTRL_BREAK_EVENT. La latencia sale del pie de la transcripción, como en el uso real: desde que
 el VAD cierra la frase (reloj del audio capturado) hasta el texto final, así que el retardo de
 SPICE entre el parlante y el loopback no entra en la cifra. La VRAM se mide en el host con
-`python -m bench.bench_vram`. Deja `bench/resultados/<fecha>_w11_remoto.md`; sale con 1 si
-no cumple el criterio.
+`python -m bench.bench_vram`. Deja `bench/resultados/<fecha>_w11_remoto[_<tag>].md`; sale
+con 1 si no cumple el criterio. Los canales cerrados en Configuración no se transcriben.
 """
 
 from __future__ import annotations
@@ -70,7 +70,8 @@ def run_remote(args: argparse.Namespace) -> int:
         "sin aviso de CPU": CPU_NOTICE not in live["log"],
         f"Ellos con {MIN_PHRASES} frases o más": ellos.get("frases", 0) >= MIN_PHRASES,
     }
-    out = BENCH_RESULTS_DIR / f"{datetime.now():%Y-%m-%d}_w11_remoto.md"
+    suffix = f"_{args.tag}" if args.tag else ""
+    out = BENCH_RESULTS_DIR / f"{datetime.now():%Y-%m-%d}_w11_remoto{suffix}.md"
     out.write_text(_report(args, wav, live, path, latency, checks), encoding="utf-8")
     logger.info("Resultado en %s", out.relative_to(ROOT))
     for label, ok in checks.items():
@@ -120,3 +121,4 @@ def add_remote_parser(commands) -> None:
     remote.add_argument("--repeat", type=int, default=1, help="veces que suena el WAV")
     remote.add_argument("--model", default="large-v3-turbo")
     remote.add_argument("--tail", type=float, default=30.0, help="espera tras el audio (s)")
+    remote.add_argument("--tag", default="", help="sufijo del informe (p. ej. un_canal)")

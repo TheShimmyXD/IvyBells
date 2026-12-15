@@ -118,18 +118,20 @@ def run_cli(model: str, compute_type: str) -> int:
     """
     Corre la sesión hasta Ctrl+C; devuelve el código de salida del proceso.
 
-    El motor es el de Configuración (local o remoto), como en la ventana: el archivo de
-    ajustes se relee al iniciar la escucha.
+    El motor (local o remoto) y los canales cerrados son los de Configuración, como en la
+    ventana: el motor se relee al iniciar la escucha.
     """
     from config import load_app_config
 
-    listening = build_live(remote=lambda: load_app_config().remote_engine)
+    closed = load_app_config().closed_sources
+    listening = build_live(closed, remote=lambda: load_app_config().remote_engine)
     devices = listening.default_devices()
     if not devices:
         logger.error("No hay ninguna fuente de captura")
         return 1
     for source, device in devices.items():
-        logger.info("%s: %s", source_label(source), device)
+        note = "" if listening.is_open(source) else " (canal cerrado en Configuración)"
+        logger.info("%s: %s%s", source_label(source), device, note)
 
     # faster-whisper anota cada llamada al modelo: en la consola solo estorba.
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
