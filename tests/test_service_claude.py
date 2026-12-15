@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -29,6 +30,10 @@ elif mode == "no_result":
     print("Error: sesión no iniciada", file=sys.stderr)
     sys.exit(3)
 elif mode == "hang":
+    # Un nieto, como el Node que lanza claude.cmd: cancelar debe terminar el árbol.
+    import subprocess
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    open(pidfile + ".child", "w").write(str(child.pid))
     delta = {{"type": "stream_event", "event": {{"type": "content_block_delta",
              "delta": {{"type": "text_delta", "text": "Hola"}}}}}}
     print(json.dumps(delta), flush=True)
@@ -48,13 +53,33 @@ def _cli(tmp_path, mode, timeout_s=10):
     return ClaudeCli(config, "perfil", tmp_path / "neutral")
 
 
-def _process_gone(tmp_path) -> bool:
-    pid = int((tmp_path / "pid").read_text())
+def _alive(pid: int) -> bool:
+    if sys.platform == "win32":
+        # os.kill(pid, 0) terminaría el proceso en Windows: se pregunta a tasklist.
+        listed = subprocess.run(
+            ["tasklist", "/FI", f"PID eq {pid}", "/NH", "/FO", "CSV"],
+            capture_output=True,
+            text=True,
+        ).stdout
+        return f'"{pid}"' in listed
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
-        return True
-    return False
+        return False
+    # Un nieto huérfano queda zombi hasta que lo recoge el sistema.
+    status = Path(f"/proc/{pid}/status")
+    return not (status.exists() and "State:\tZ" in status.read_text())
+
+
+def _process_gone(tmp_path) -> bool:
+    """La CLI falsa y su nieto ya no corren (se espera un poco a que el sistema los quite)."""
+    pids = [int((tmp_path / name).read_text()) for name in ("pid", "pid.child")]
+    deadline = time.monotonic() + 3
+    while any(_alive(pid) for pid in pids):
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(0.05)
+    return True
 
 
 def test_stream_arrives_in_pieces_and_matches_the_result(tmp_path):
@@ -76,10 +101,6 @@ def test_exit_without_result_reports_stderr(tmp_path):
         _cli(tmp_path, "no_result").ask("hola", lambda _: None, threading.Event())
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="killpg y SIGKILL no existen en Windows y os.kill(pid, 0) termina el proceso: cierre del arbol en FC.3",
-)
 def test_timeout_kills_the_process(tmp_path):
     start = time.monotonic()
     with pytest.raises(ClaudeError, match="no respondió en 1 s"):
@@ -88,10 +109,6 @@ def test_timeout_kills_the_process(tmp_path):
     assert _process_gone(tmp_path)
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="killpg y SIGKILL no existen en Windows y os.kill(pid, 0) termina el proceso: cierre del arbol en FC.3",
-)
 def test_cancel_kills_the_process(tmp_path):
     cancel = threading.Event()
     with pytest.raises(ClaudeCancelled):

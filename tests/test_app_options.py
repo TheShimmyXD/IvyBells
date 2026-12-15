@@ -5,8 +5,6 @@ from __future__ import annotations
 import queue
 import sys
 
-import pytest
-
 from app.context import ContextLibrary
 from app.profiles import ProfileLibrary
 from app.settings import ClaudeOptions, SettingsListeners
@@ -82,18 +80,14 @@ def test_check_reads_in_a_thread_and_reports(tmp_path):
     options.close()
 
 
-@pytest.mark.xfail(
-    sys.platform == "win32",
-    reason="El comando de login usa la sintaxis de bash; las cuentas en Windows son de FC.3",
-    strict=True,
-)
 def test_other_account_gets_its_own_folder_and_login_command(tmp_path):
     options, _saved, _calls, got, accounts = _options(tmp_path, account="otra@example.com")
     options.show_status(AccountStatus(True, "persona@example.com", "pro"))
     folder = accounts / "otra@example.com"
     assert folder.is_dir()
     assert got["account"][-1]["level"] == "warning"
-    assert got["account"][-1]["login"].startswith(f"CLAUDE_CONFIG_DIR={folder}")
+    variable = "$env:CLAUDE_CONFIG_DIR='" if sys.platform == "win32" else "CLAUDE_CONFIG_DIR="
+    assert got["account"][-1]["login"].startswith(f"{variable}{folder}")
     assert options.config_dir() == folder
 
 

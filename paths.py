@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -25,8 +27,18 @@ AGENT_CONTEXTS_DIR = AGENT_DIR / "contextos"
 # Carpeta vacía fuera del proyecto donde corre la CLI de Claude, para que no descubra
 # el CLAUDE.md ni las skills de ninguna carpeta padre.
 AGENT_WORKDIR = Path(tempfile.gettempdir()) / "ivybells_agent"
+
+
+def user_data_dir(platform: str = sys.platform) -> Path:
+    """Datos del usuario fuera del proyecto: ~/.local/share/ivybells o %LOCALAPPDATA%."""
+    if platform == "win32":
+        local = os.environ.get("LOCALAPPDATA")
+        return (Path(local) if local else Path.home() / "AppData" / "Local") / "ivybells"
+    return Path.home() / ".local" / "share" / "ivybells"
+
+
 # Una carpeta de sesión de Claude Code por cuenta (CLAUDE_CONFIG_DIR), fuera del proyecto.
-CLAUDE_ACCOUNTS_DIR = Path.home() / ".local" / "share" / "ivybells" / "claude"
+CLAUDE_ACCOUNTS_DIR = user_data_dir() / "claude"
 
 LOG_DIR = ROOT / "logs"
 LOG_FILE = LOG_DIR / "ivybells.log"

@@ -11,8 +11,6 @@ para las pruebas y las capturas: nunca gasta el cupo del autor.
 from __future__ import annotations
 
 import logging
-import os
-import signal
 import subprocess
 import threading
 import time
@@ -25,6 +23,7 @@ from domain.claude.claude_model import ClaudeModelConfig
 from domain.claude.claude_stream import Finished, TextDelta, Usage, parse_line
 from paths import AGENT_WORKDIR
 from services.service_claude_account import claude_env, config_dir_for
+from services.service_process import group_kwargs, resolve_executable, terminate_tree
 from services.service_profiles import write_if_changed
 
 logger = logging.getLogger(__name__)
@@ -69,6 +68,7 @@ class ClaudeCli:
         if write_if_changed(system_file, self.system_prompt):
             logger.info("System prompt nuevo: %d caracteres", len(self.system_prompt))
         command = self.config.command(system_file)
+        command[0] = resolve_executable(command[0])
         logger.info("Enviando a Claude (%s), %d caracteres", self.config.model, len(prompt))
         try:
             process = subprocess.Popen(
@@ -82,7 +82,7 @@ class ClaudeCli:
                 # La sesión de la cuenta elegida (None: la de siempre).
                 env=claude_env(config_dir_for(self.config.account)),
                 # Grupo propio: al cancelar se terminan también los hijos de la CLI.
-                start_new_session=True,
+                **group_kwargs(),
             )
         except OSError as exc:
             raise ClaudeError(f"No se pudo lanzar '{self.config.executable}': {exc}") from exc
@@ -110,7 +110,7 @@ class ClaudeCli:
             stopped.setdefault("reason", "done")
             watcher.join()
             if process.poll() is None:
-                _terminate(process)
+                terminate_tree(process, _KILL_GRACE_S)
         stderr = process.stderr.read().strip() if process.stderr else ""
         return self._outcome(stopped["reason"], finished, process.returncode, stderr)
 
@@ -119,7 +119,7 @@ class ClaudeCli:
         while process.poll() is None and "reason" not in stopped:
             if cancel.is_set() or time.monotonic() > deadline:
                 stopped["reason"] = "cancel" if cancel.is_set() else "timeout"
-                _terminate(process)
+                terminate_tree(process, _KILL_GRACE_S)
                 return
             cancel.wait(_WATCH_S)
 
@@ -142,20 +142,6 @@ class ClaudeCli:
             finished.duration_ms,
         )
         return finished
-
-
-def _terminate(process: subprocess.Popen) -> None:
-    """SIGTERM al grupo del proceso y, si no se va, SIGKILL."""
-    for sig in (signal.SIGTERM, signal.SIGKILL):
-        try:
-            os.killpg(process.pid, sig)
-        except (ProcessLookupError, PermissionError):
-            return
-        try:
-            process.wait(_KILL_GRACE_S)
-            return
-        except subprocess.TimeoutExpired:
-            continue
 
 
 class ScriptedClaude:

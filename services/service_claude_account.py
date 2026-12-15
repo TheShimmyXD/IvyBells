@@ -10,16 +10,21 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import shlex
 import subprocess
+import sys
 from pathlib import Path
 
 from domain.claude.claude_account import AccountStatus, account_slug, parse_status
 from paths import CLAUDE_ACCOUNTS_DIR
+from services.service_process import group_kwargs, resolve_executable
 
 logger = logging.getLogger(__name__)
 
 STATUS_TIMEOUT_S = 15
+# Lo que PowerShell lee como una sola palabra sin comillas.
+_POWERSHELL_PLAIN = re.compile(r"[\w@.:\\/-]+")
 
 
 def config_dir_for(account: str, base: Path = CLAUDE_ACCOUNTS_DIR) -> Path | None:
@@ -48,12 +53,14 @@ def read_status(executable: str, config_dir: Path | None) -> AccountStatus:
     """Corre `claude auth status --json` para esa carpeta (sin sesión sale con código 1)."""
     try:
         completed = subprocess.run(
-            [executable, "auth", "status", "--json"],
+            [resolve_executable(executable), "auth", "status", "--json"],
             env=claude_env(config_dir),
             capture_output=True,
             text=True,
             encoding="utf-8",
             timeout=STATUS_TIMEOUT_S,
+            # Sin ventana de consola en Windows.
+            **group_kwargs(),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         logger.warning("No se pudo leer el estado de la cuenta: %s", exc)
@@ -67,12 +74,36 @@ def read_status(executable: str, config_dir: Path | None) -> AccountStatus:
     return status
 
 
-def login_command(executable: str, account: str, config_dir: Path | None) -> str:
-    """La orden para copiar en una terminal: abre el navegador y pide pegar un código."""
+def login_command(
+    executable: str, account: str, config_dir: Path | None, platform: str = sys.platform
+) -> str:
+    """
+    La orden para copiar en una terminal: abre el navegador y pide pegar un código.
+
+    En Windows va en la sintaxis de PowerShell, la terminal por omisión de Windows 11.
+    """
     parts = [executable, "auth", "login"]
     if account:
         parts += ["--email", account]
+    if platform == "win32":
+        return _powershell_login(parts, config_dir)
     line = " ".join(shlex.quote(part) for part in parts)
     if config_dir is None:
         return line
     return f"CLAUDE_CONFIG_DIR={shlex.quote(str(config_dir))} {line}"
+
+
+def _powershell_login(parts: list[str], config_dir: Path | None) -> str:
+    quoted = [_powershell_quote(part) for part in parts]
+    # Un ejecutable entre comillas es un texto para PowerShell: se llama con &.
+    line = ("& " if quoted[0] != parts[0] else "") + " ".join(quoted)
+    if config_dir is None:
+        return line
+    return f"$env:CLAUDE_CONFIG_DIR={_powershell_quote(str(config_dir), always=True)}; {line}"
+
+
+def _powershell_quote(text: str, always: bool = False) -> str:
+    """Comillas simples de PowerShell (la comilla se dobla); sin ellas si no hacen falta."""
+    if not always and _POWERSHELL_PLAIN.fullmatch(text):
+        return text
+    return "'" + text.replace("'", "''") + "'"

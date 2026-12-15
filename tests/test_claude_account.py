@@ -67,9 +67,22 @@ def test_config_dir_only_when_its_folder_exists(tmp_path):
 
 def test_login_command_is_ready_to_paste(tmp_path):
     folder = tmp_path / "con espacio"
-    assert login_command("claude", "", None) == "claude auth login"
-    assert login_command("claude", "otra@example.com", folder) == (
+    assert login_command("claude", "", None, "linux") == "claude auth login"
+    assert login_command("claude", "otra@example.com", folder, "linux") == (
         f"CLAUDE_CONFIG_DIR='{folder}' claude auth login --email otra@example.com"
+    )
+
+
+def test_login_command_for_powershell():
+    folder = Path("C:/Users/o'brien/AppData/Local/ivybells/claude/otra")
+    assert login_command("claude", "", None, "win32") == "claude auth login"
+    assert login_command("claude", "otra@example.com", folder, "win32") == (
+        f"$env:CLAUDE_CONFIG_DIR='{str(folder).replace(chr(39), chr(39) * 2)}'; "
+        "claude auth login --email otra@example.com"
+    )
+    # Un ejecutable con espacios va entre comillas y con el operador de llamada.
+    assert login_command("C:/Program Files/claude.exe", "", None, "win32") == (
+        "& 'C:/Program Files/claude.exe' auth login"
     )
 
 
