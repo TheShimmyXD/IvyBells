@@ -146,11 +146,10 @@ def transcribe_file(wav: Path, model_name: str, compute_type: str) -> dict:
 
 
 def _play(wav: Path) -> None:
-    import soundcard
-
+    from services.service_soundcard import load_soundcard
     from services.service_whisper import load_audio
 
-    soundcard.default_speaker().play(load_audio(wav), samplerate=16000)
+    load_soundcard().default_speaker().play(load_audio(wav), samplerate=16000)
 
 
 def run_live(wav: Path, model_name: str, tail_s: float, log_path: Path, repeat: int = 1) -> dict:

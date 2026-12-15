@@ -6,6 +6,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+### Corregido
+- En Windows de 64 bits, `soundcard` 0.4.6 reservaba 16 bytes para un PROPVARIANT que mide
+  24. Al leer los canales de un dispositivo se corrompía el heap y el proceso caía al azar
+  (`main.py --fuentes` salía sin mensaje). `services/service_soundcard.py` reserva el tamaño
+  real y en cero; en un portátil con Realtek, 5 de 5 corridas sin caída (antes, 4 de 5 caían).
+
 ## [0.3.1] - 2026-12-15
 
 ### Corregido

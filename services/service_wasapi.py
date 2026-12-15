@@ -25,6 +25,7 @@ from services.service_capture import (
     pcm16_to_float32,
 )
 from services.service_pipewire import AudioSource, CaptureSources, SourceChoices
+from services.service_soundcard import load_soundcard
 
 logger = logging.getLogger(__name__)
 
@@ -32,13 +33,6 @@ logger = logging.getLogger(__name__)
 LOOPBACK_SOURCES = frozenset({"ellos"})
 DRIVER = "wasapi"
 BLOCK_SAMPLES = int(BLOCK_S * SAMPLE_RATE)
-
-
-def _soundcard() -> Any:
-    # Import tardío: `soundcard` solo se instala en Windows.
-    import soundcard
-
-    return soundcard
 
 
 def _describe(device: Any) -> dict[str, Any]:
@@ -58,7 +52,7 @@ def _default_name(read: Callable[[], Any]) -> str | None:
 
 def dump_devices(backend: Any = None) -> dict[str, Any]:
     """Parlantes, micrófonos y los predeterminados, tal como los ve `soundcard`."""
-    sc = backend or _soundcard()
+    sc = backend or load_soundcard()
     return {
         "speakers": [_describe(device) for device in sc.all_speakers()],
         "microphones": [_describe(device) for device in sc.all_microphones()],
@@ -168,7 +162,7 @@ class WasapiCapture:
 
     def _read_loop(self) -> None:
         try:
-            backend = self._backend or _soundcard()
+            backend = self._backend or load_soundcard()
             loopback = self.source in LOOPBACK_SOURCES
             device = find_microphone(backend, self.device, loopback)
             with device.recorder(samplerate=SAMPLE_RATE, channels=1) as recorder:
