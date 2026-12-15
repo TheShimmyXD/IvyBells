@@ -1,6 +1,6 @@
 // Los clics sobre las burbujas como marcas del Agente: logica pura, sin React.
 import type { AgentMark, SourceId } from "../../api/types";
-import type { Bubble } from "./conversation";
+import type { Bubble } from "./liveView";
 
 export type MarkButton = "left" | "right";
 

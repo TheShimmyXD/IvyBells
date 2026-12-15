@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentSnapshot, ApiSession } from "../../api/types";
-import type { Bubble } from "./conversation";
+import type { Bubble } from "./liveView";
 import { useAgent } from "./useAgent";
 
 const SESSION: ApiSession = { port: 4321, token: "t", error: null };

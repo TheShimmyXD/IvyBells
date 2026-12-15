@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AgentBudget } from "../../api/types";
 import { thousands } from "../../shared/format";
-import { budgetStrip, partDetail } from "./contextBar";
+import { budgetStrip, partDetail } from "./budgetStrip";
 
 const PARTS = [
   { key: "rules", label: "Reglas y perfil", chars: 1182, tokens: 1037, limit_chars: null },

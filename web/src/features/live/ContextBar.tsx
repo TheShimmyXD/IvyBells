@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { AgentBudget } from "../../api/types";
 import Icon from "../../shared/Icon";
-import { budgetStrip } from "./contextBar";
+import { budgetStrip } from "./budgetStrip";
 
 interface ContextBarProps {
   budget: AgentBudget;

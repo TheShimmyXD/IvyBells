@@ -7,7 +7,7 @@ import { errorMessage, followChannel } from "../../api/follow";
 import type { AgentBrief, AgentMode, ApiSession, SourceId } from "../../api/types";
 import { markFor, type MarkButton } from "./agentMarks";
 import { applyAgentEvent, fromAgentSnapshot, type AgentView } from "./agentView";
-import type { Bubble } from "./conversation";
+import type { Bubble } from "./liveView";
 
 export const AGENT_EVENTS_PATH = "/api/agent/events";
 

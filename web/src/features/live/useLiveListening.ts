@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { listeningApi, savePref, toListeningEvent } from "../../api/client";
 import { errorMessage, followChannel } from "../../api/follow";
 import type { ApiSession, SourceId } from "../../api/types";
-import { applyEvent, fromSnapshot, type LiveView } from "./conversation";
+import { applyEvent, fromSnapshot, type LiveView } from "./liveView";
 
 export const EVENTS_PATH = "/api/listening/events";
 export const LAST_OPEN_MESSAGE = "Queda al menos un canal abierto.";

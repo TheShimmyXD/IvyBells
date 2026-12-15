@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toListeningEvent } from "../../api/client";
 import type { ListeningEvent, ListeningSnapshot } from "../../api/types";
-import { applyEvent, conversation, fromSnapshot, type LiveView } from "./conversation";
+import { applyEvent, conversation, fromSnapshot, type LiveView } from "./liveView";
 import sample from "./fixtures/sse_listening.json";
 
 const EMPTY: ListeningSnapshot = {

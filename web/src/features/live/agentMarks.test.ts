@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { markRequest } from "../../api/client";
 import type { ListeningSnapshot, SourceId } from "../../api/types";
 import { markFor, type MarkButton } from "./agentMarks";
-import { conversation, fromSnapshot, type Bubble } from "./conversation";
+import { conversation, fromSnapshot, type Bubble } from "./liveView";
 import sample from "./fixtures/agent_marks.json";
 
 function sampleBubbles(): Bubble[] {

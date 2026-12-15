@@ -10,7 +10,7 @@ import type {
   SourceMenus,
 } from "../../api/types";
 import { fromAgentSnapshot, type AgentView } from "./agentView";
-import { applyEvent, fromSnapshot, type LiveView } from "./conversation";
+import { applyEvent, fromSnapshot, type LiveView } from "./liveView";
 import sample from "./fixtures/sse_listening.json";
 
 const DEMO_SNAPSHOT: ListeningSnapshot = {

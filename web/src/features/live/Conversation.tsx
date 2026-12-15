@@ -7,7 +7,7 @@ import Icon from "../../shared/Icon";
 import type { IconName } from "../../shared/phosphor";
 import type { MarkButton } from "./agentMarks";
 import type { PhraseMark } from "./agentView";
-import type { Bubble } from "./conversation";
+import type { Bubble } from "./liveView";
 
 /** Lo que el Agente necesita de la conversacion: a quien escucha y como va cada frase. */
 export interface ConversationAgent {

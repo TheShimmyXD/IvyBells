@@ -11,7 +11,7 @@ import Conversation from "./Conversation";
 import LiveFooter from "./LiveFooter";
 import StatusBar from "./StatusBar";
 import { canCancel, phraseMarks } from "./agentView";
-import { conversation } from "./conversation";
+import { conversation } from "./liveView";
 import { runAction } from "./liveText";
 import "./live.css";
 import "./agent.css";
