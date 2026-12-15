@@ -70,7 +70,10 @@ def write_session(path: Path, port: int, token: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps({"host": LOCAL_HOST, "port": port, "token": token, "pid": os.getpid()})
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    os.fchmod(fd, 0o600)
+    # os.fchmod no existe en Windows antes de Python 3.13; alli el modo 0600 no aplica (el
+    # archivo hereda los permisos del perfil del usuario).
+    if hasattr(os, "fchmod"):
+        os.fchmod(fd, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         handle.write(payload)
 
