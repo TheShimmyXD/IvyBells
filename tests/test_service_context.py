@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import sys
 
 import pytest
 from docx import Document
@@ -94,11 +93,6 @@ def test_long_file_is_clipped(tmp_path):
     assert files[0].truncated and len(files[0].text) == 20_000
 
 
-@pytest.mark.xfail(
-    sys.platform == "win32",
-    reason="En Windows la foto cambia sin cambiar los archivos; se corrige en FC.2",
-    strict=True,
-)
 def test_photo_does_not_change_if_files_do_not(company, tmp_path):
     target = tmp_path / "contexto" / "contexto.md"
     first = write_context([str(company)], target)
@@ -162,3 +156,15 @@ def test_long_pdf_stops_at_the_cap(tmp_path):
     _pdf(tmp_path / "manual.pdf", ["x" * 90] * 400)
     files, _ = collect([str(tmp_path)])
     assert files[0].truncated and len(files[0].text) == 20_000
+
+
+def test_windows_line_breaks_do_not_change_the_photo(tmp_path):
+    """Un archivo con saltos de Windows entra con \\n y la foto no se rehace sola."""
+    notes = tmp_path / "notas.txt"
+    notes.write_bytes(b"linea uno\r\nlinea dos\r\n")
+    files, _ = collect([str(notes)])
+    assert files[0].text == "linea uno\nlinea dos\n"
+    target = tmp_path / "contexto.md"
+    assert write_context([str(notes)], target).changed
+    assert not write_context([str(notes)], target).changed
+    assert b"\r" not in target.read_bytes()

@@ -143,7 +143,8 @@ def _read(path: Path) -> tuple[str, bool] | str:
         if not cut:
             return "no es UTF-8"
         text = data[: exc.start].decode("utf-8")
-    return clip(text)
+    # Saltos de Windows a \n: la foto sale igual en los dos sistemas y no cambia sola.
+    return clip(text.replace("\r\n", "\n"))
 
 
 def collect(paths: list[str]) -> tuple[list[ContextFile], list[Omitted]]:

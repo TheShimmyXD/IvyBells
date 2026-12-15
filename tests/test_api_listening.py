@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import sys
 import time
 from pathlib import Path
 
@@ -180,12 +179,7 @@ def test_fake_listening_streams_its_phrases_and_stops(listening, tmp_path, caplo
     assert all(token not in record.getMessage() for record in caplog.records)
 
 
-@pytest.mark.xfail(
-    sys.platform == "win32",
-    reason="Sin PipeWire las fuentes responden 422 en vez de 409; se corrige en FC.2",
-    strict=True,
-)
-def test_sources_keep_one_open_and_reject_unknown(listening) -> None:
+def test_sources_keep_one_open_and_reject_unknown(listening, tmp_path) -> None:
     token = new_token()
     headers = _auth(token)
     with TestClient(create_api(token, listening), base_url="http://127.0.0.1") as client:
@@ -197,7 +191,9 @@ def test_sources_keep_one_open_and_reject_unknown(listening) -> None:
         assert unknown.status_code == 404
         bad = client.post("/api/listening/start", headers=headers, json={"devices": {"x": "y"}})
         assert bad.status_code == 422
-        early = client.post("/api/listening/save", headers=headers, json={"path": "/tmp/a.md"})
+        early = client.post(
+            "/api/listening/save", headers=headers, json={"path": str(tmp_path / "a.md")}
+        )
         assert early.status_code == 409
         assert client.get("/api/listening", headers=headers).json()["last_event"] == 1
 

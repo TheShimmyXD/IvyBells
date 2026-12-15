@@ -187,9 +187,17 @@ def path_weights(paths: list[str], sizes: dict[str, int]) -> dict[str, int]:
     """Caracteres que aporta cada ruta elegida (archivo o carpeta) a `contexto.md`."""
     weights = {}
     for raw in paths:
-        root = str(PurePath(os.path.expanduser(raw)))
-        prefix = root.rstrip(os.sep) + os.sep
-        weights[raw] = sum(
-            size for path, size in sizes.items() if path == root or path.startswith(prefix)
-        )
+        root = PurePath(os.path.expanduser(raw))
+        weights[raw] = sum(size for path, size in sizes.items() if _is_within(path, root))
     return weights
+
+
+def _is_within(path: str, root: PurePath) -> bool:
+    """
+    True si `path` es `root` o está dentro.
+
+    Se compara por partes y no por texto: en Windows valen / y \\ y no importan las
+    mayúsculas.
+    """
+    candidate = PurePath(path)
+    return candidate == root or root in candidate.parents

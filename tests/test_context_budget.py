@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
@@ -125,11 +124,6 @@ def test_format_percent():
     assert format_percent(0.5) == "50 %"
 
 
-@pytest.mark.xfail(
-    sys.platform == "win32",
-    reason="Los pesos por carpeta suponen el separador /; se corrige en FC.2",
-    strict=True,
-)
 def test_section_chars_and_path_weights():
     files = [
         ContextFile("/empresa/servicios.md", "# Servicios\n- Plan básico\n"),
