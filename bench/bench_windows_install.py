@@ -3,6 +3,7 @@ Banco del instalador en Windows: `install.ps1` en un clon limpio y la ventana de
 
 Uso (desde la raíz del repositorio con su `.venv`, en Windows; el clon es otra carpeta):
     .venv\\Scripts\\python -m bench.bench_windows install --clone C:\\ruta\\clon [--exe RUTA]
+        [--python RUTA]
 
 Corre `install.ps1` del clon (con `-Exe` si se da; si no, baja la ventana del release),
 mide el tiempo y lo que ocupa la carpeta, mira que el acceso del menú Inicio apunte al
@@ -81,6 +82,8 @@ def run_install(args: argparse.Namespace) -> int:
     command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)]
     if args.exe:
         command += ["-Exe", str(Path(args.exe).resolve())]
+    if args.python:
+        command += ["-Python", args.python]
     logger.info("Instalando en %s", clone)
     started = time.perf_counter()
     result = subprocess.run(command, cwd=clone, capture_output=True, check=False)
@@ -105,7 +108,16 @@ def run_install(args: argparse.Namespace) -> int:
     log = BENCH_RESULTS_DIR / f"{stamp:%Y-%m-%d}_w11_instalador.log"
     log.write_text(output, encoding="utf-8")
     out = log.with_suffix(".md")
-    figures = {"install_s": install_s, "total": total, "venv": venv, "exe": bool(args.exe)}
+    python = next(
+        (line[8:].strip() for line in output.splitlines() if line.startswith("Python: ")), "-"
+    )
+    figures = {
+        "install_s": install_s,
+        "total": total,
+        "venv": venv,
+        "exe": bool(args.exe),
+        "python": python,
+    }
     out.write_text(_report(stamp, figures, opened, checks), encoding="utf-8")
     logger.info("Resultado en %s", out)
     return 0 if all(checks.values()) else 1
@@ -121,6 +133,7 @@ def _report(stamp: datetime, figures: dict, opened: dict, checks: dict[str, bool
         "",
         f"- Windows {platform.version()}, {os.cpu_count()} CPU lógicas; sin GPU.",
         f"- Ventana desde: {source}. Salida completa en el `.log` del mismo nombre.",
+        f"- Python elegido por `install.ps1`: `{figures['python']}`.",
         "",
         "| Medida | Valor |",
         "|---|---|",
@@ -146,5 +159,6 @@ def add_install_parser(commands) -> None:
     install = commands.add_parser("install", help="install.ps1 en un clon y la ventana del menú")
     install.add_argument("--clone", required=True, help="carpeta del clon limpio")
     install.add_argument("--exe", default="", help="IvyBells.exe ya bajado (si no, el release)")
+    install.add_argument("--python", default="", help="Python para el .venv (-Python)")
     install.add_argument("--open-limit", type=float, default=90.0, help="espera de la API (s)")
     install.add_argument("--settle", type=float, default=3.0, help="ventana abierta (s)")
