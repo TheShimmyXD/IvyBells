@@ -1,5 +1,6 @@
 # Pruebas en cada push, sin GPU ni audio: ruff y pytest (motor, PipeWire y Claude falsos)
-# en Linux y Windows, y la web (tipos, lint, formato y Vitest). El motor (faster-whisper, cuBLAS, cuDNN) no se
+# en Linux y Windows, la web (tipos, lint, formato y Vitest) y la ventana de Windows
+# (IvyBells.exe como artefacto). El motor (faster-whisper, cuBLAS, cuDNN) no se
 # instala: las pruebas no lo cargan. Mismas versiones que el .venv de desarrollo.
 name: CI
 
@@ -56,3 +57,39 @@ jobs:
       - run: npm run lint
       - run: npx prettier --check .
       - run: npm test
+
+  # La ventana en Windows: las pruebas del sidecar de jacck_tauri (cmd, taskkill, la raiz
+  # desde el ejecutable) y el IvyBells.exe de release como artefacto, para probarlo en la VM
+  # con el .venv del proyecto al lado. Rust y WebView2 vienen en la imagen del runner.
+  desktop-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Una sola carpeta para las pruebas y el binario: comparten lo que pueden.
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target-ci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Pruebas del sidecar (sin la de jacck_common, que pide su .venv)
+        run: |
+          cargo test --release \
+            --manifest-path vendor/jacck_common/rust/jacck_tauri/Cargo.toml \
+            -- --skip python_webapi
+      - run: npm ci
+        working-directory: web
+      - name: IvyBells.exe
+        working-directory: web
+        run: npm run tauri build -- --no-bundle
+      - name: Renombrar
+        run: cp target-ci/release/ivybells-desktop.exe IvyBells.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: IvyBells-windows
+          path: IvyBells.exe
+          retention-days: 14

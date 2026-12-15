@@ -1,12 +1,15 @@
 //! La API de Python como proceso hijo de la ventana (de Venona; primero en IvyBells).
 //!
 //! 1. Genera el token y se lo pasa en `<APP>_API_TOKEN`.
-//! 2. Lanza el programa de la app (por defecto `.venv/bin/python` con sus argumentos)
-//!    desde la raiz del proyecto con `<APP>_API_WATCH_STDIN=1` y se queda con su entrada.
+//! 2. Lanza el programa de la app (por defecto el Python del `.venv`: `bin/python`, o
+//!    `Scripts\python.exe` en Windows) desde la raiz del proyecto con
+//!    `<APP>_API_WATCH_STDIN=1` y se queda con su entrada. En Windows, sin consola.
 //! 3. Lee de su salida la linea `<APP>_API_PORT=<puerto>`.
 //! 4. Al salir cierra esa entrada: el Python apaga solo y borra su sesion; si en
-//!    `stop_grace` no termino, lo mata. Si la ventana muere de golpe, el sistema cierra el
-//!    tubo y el Python tambien apaga: no queda ningun proceso suelto.
+//!    `stop_grace` no termino, lo mata con todo su arbol (en Windows el `python.exe` del
+//!    `.venv` es un lanzador del interprete real: matar solo a el dejaria al otro). Si la
+//!    ventana muere de golpe, el sistema cierra el tubo y el Python tambien apaga: no queda
+//!    ningun proceso suelto.
 //!
 //! Los nombres salen del prefijo igual que en `jacck_common.webapi.names` (Python): si uno
 //! cambia, cambia el otro.
@@ -23,6 +26,9 @@ use std::time::{Duration, Instant};
 const STOP_GRACE: Duration = Duration::from_secs(5);
 const STOP_POLL: Duration = Duration::from_millis(50);
 const TOKEN_BYTES: usize = 32;
+/// `CREATE_NO_WINDOW`: el hijo de una ventana sin consola no abre una consola propia.
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Lo que la interfaz necesita para hablar con la API; `error` en español si no arranco.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -47,7 +53,7 @@ pub struct SidecarSpec {
 }
 
 impl SidecarSpec {
-    /// El `.venv/bin/python` de la raiz con `args` (por ejemplo `main.py --api`).
+    /// El Python del `.venv` de la raiz con `args` (por ejemplo `main.py --api`).
     pub fn python(prefix: &str, root: &Path, args: &[&str], log_hint: &str) -> Self {
         Self {
             prefix: prefix.to_string(),
@@ -82,17 +88,84 @@ pub fn new_token() -> Result<String, getrandom::Error> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// `<APP>_ROOT` si esta puesta; si no, dos carpetas arriba de `manifest_dir` (el
-/// `desktop/src-tauri` de la app: se le pasa `env!("CARGO_MANIFEST_DIR")`).
+/// La raiz del proyecto, en este orden:
+/// 1. `<APP>_ROOT` si esta puesta.
+/// 2. Dos carpetas arriba de `manifest_dir` (el `desktop/src-tauri` de la app: se le pasa
+///    `env!("CARGO_MANIFEST_DIR")`) si ahi hay un `.venv`: el binario compilado en la maquina.
+/// 3. La primera carpeta, desde la del ejecutable hacia arriba, con un `.venv`: el binario
+///    que compilo el CI guarda la ruta del runner, que en otra maquina no existe.
+/// 4. Si nada sirve, la del punto 2 (la API no arranca y la ventana lo dice).
 pub fn project_root(prefix: &str, manifest_dir: &str) -> PathBuf {
-    let root = std::env::var_os(format!("{prefix}_ROOT"))
-        .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(manifest_dir).join("../.."));
-    root.canonicalize().unwrap_or(root)
+    let built = Path::new(manifest_dir).join("../..");
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf));
+    let root = pick_root(
+        std::env::var_os(format!("{prefix}_ROOT")).map(PathBuf::from),
+        built,
+        exe_dir.as_deref(),
+        |root| python_path(root).exists(),
+    );
+    plain_path(root.canonicalize().unwrap_or(root))
+}
+
+/// La regla de `project_root` sin tocar el entorno; `has_venv` dice si una carpeta sirve.
+pub fn pick_root(
+    from_env: Option<PathBuf>,
+    built: PathBuf,
+    exe_dir: Option<&Path>,
+    has_venv: impl Fn(&Path) -> bool,
+) -> PathBuf {
+    if let Some(root) = from_env {
+        return root;
+    }
+    if has_venv(&built) {
+        return built;
+    }
+    exe_dir
+        .and_then(|dir| dir.ancestors().find(|dir| has_venv(dir)))
+        .map(Path::to_path_buf)
+        .unwrap_or(built)
+}
+
+/// Sin el prefijo `\\?\` que `canonicalize` pone en Windows: con el, Python veria su
+/// carpeta de trabajo como `\\?\C:\...` y algunas rutas relativas fallan.
+pub fn plain_path(path: PathBuf) -> PathBuf {
+    match path.to_str().and_then(|text| text.strip_prefix(r"\\?\")) {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),
+        _ => path,
+    }
 }
 
 pub fn python_path(root: &Path) -> PathBuf {
-    root.join(".venv").join("bin").join("python")
+    if cfg!(windows) {
+        root.join(".venv").join("Scripts").join("python.exe")
+    } else {
+        root.join(".venv").join("bin").join("python")
+    }
+}
+
+/// Mata al proceso y a todo lo que lanzo. En Windows con `taskkill /T /F` (sin consola);
+/// si no se puede, o fuera de Windows, el `kill` de siempre.
+fn kill_tree(child: &mut Child) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let killed = Command::new("taskkill")
+            .args(["/T", "/F", "/PID", &child.id().to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .is_ok_and(|status| status.success());
+        if killed {
+            let _ = child.wait();
+            return;
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 /// Lee la salida del Python hasta el final: anota el puerto y, si el proceso termina sin
@@ -140,15 +213,21 @@ impl PythonApi {
                 return api;
             }
         };
-        let spawned = Command::new(&spec.program)
+        let mut command = Command::new(&spec.program);
+        command
             .args(&spec.args)
             .current_dir(&spec.root)
             .env(spec.token_env(), &token)
             .env(spec.watch_stdin_env(), "1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn();
+            .stderr(Stdio::inherit());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
+        let spawned = command.spawn();
         let mut child = match spawned {
             Ok(child) => child,
             Err(error) => {
@@ -198,8 +277,7 @@ impl PythonApi {
                 Ok(Some(_)) => return,
                 Ok(None) if Instant::now() < deadline => thread::sleep(STOP_POLL),
                 _ => {
-                    let _ = child.kill();
-                    let _ = child.wait();
+                    kill_tree(&mut child);
                     return;
                 }
             }
@@ -208,159 +286,5 @@ impl PythonApi {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::io::Cursor;
-
-    fn shell(script: &str) -> SidecarSpec {
-        SidecarSpec {
-            prefix: "PRUEBA".to_string(),
-            root: std::env::temp_dir(),
-            program: PathBuf::from("/bin/sh"),
-            args: vec!["-c".into(), script.into()],
-            log_hint: "logs/api.log".to_string(),
-            stop_grace: Duration::from_millis(500),
-        }
-    }
-
-    fn wait_port(api: &PythonApi, limit: Duration) -> Option<u16> {
-        let deadline = Instant::now() + limit;
-        while api.session().port.is_none() && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(20));
-        }
-        api.session().port
-    }
-
-    fn gone(pid: u32) -> bool {
-        !Path::new(&format!("/proc/{pid}")).exists()
-    }
-
-    #[test]
-    fn names_match_the_python_side() {
-        let spec = SidecarSpec::python("IVYBELLS", Path::new("/x"), &["main.py", "--api"], "");
-        assert_eq!(spec.token_env(), "IVYBELLS_API_TOKEN");
-        assert_eq!(spec.port_prefix(), "IVYBELLS_API_PORT=");
-        assert_eq!(spec.watch_stdin_env(), "IVYBELLS_API_WATCH_STDIN");
-        assert_eq!(spec.program, PathBuf::from("/x/.venv/bin/python"));
-    }
-
-    #[test]
-    fn port_line_is_parsed_and_anything_else_ignored() {
-        let prefix = "IVYBELLS_API_PORT=";
-        assert_eq!(parse_port("IVYBELLS_API_PORT=43210\n", prefix), Some(43210));
-        assert_eq!(parse_port("IVYBELLS_API_PORT=nada", prefix), None);
-        assert_eq!(parse_port("VENONA_API_PORT=43210", prefix), None);
-        assert_eq!(parse_port("otra cosa", prefix), None);
-    }
-
-    #[test]
-    fn tokens_are_long_and_different() {
-        let (one, two) = (new_token().unwrap(), new_token().unwrap());
-        assert_eq!(one.len(), TOKEN_BYTES * 2);
-        assert_ne!(one, two);
-    }
-
-    #[test]
-    fn port_is_kept_and_a_silent_exit_is_an_error() {
-        let prefix = "PRUEBA_API_PORT=";
-        let session = Mutex::new(ApiSession::default());
-        read_port(
-            Cursor::new("arranque\nPRUEBA_API_PORT=5000\n"),
-            prefix,
-            "x",
-            &session,
-        );
-        assert_eq!(session.lock().unwrap().port, Some(5000));
-        assert_eq!(session.lock().unwrap().error, None);
-
-        let silent = Mutex::new(ApiSession::default());
-        read_port(Cursor::new("Traceback\n"), prefix, "logs/api.log", &silent);
-        assert!(silent
-            .lock()
-            .unwrap()
-            .error
-            .as_ref()
-            .unwrap()
-            .contains("logs/api.log"));
-    }
-
-    #[test]
-    fn root_comes_from_the_env_or_two_folders_up() {
-        let root = project_root("JACCK_TAURI_SIN_VARIABLE", "/tmp/app/desktop/src-tauri");
-        assert_eq!(root, PathBuf::from("/tmp/app/desktop/src-tauri/../.."));
-    }
-
-    #[test]
-    fn missing_program_is_reported_not_a_crash() {
-        let api = PythonApi::start(&SidecarSpec::python(
-            "PRUEBA",
-            Path::new("/no/existe"),
-            &[],
-            "",
-        ));
-        assert!(api.session().error.unwrap().contains("No se pudo lanzar"));
-        assert_eq!(api.pid(), None);
-        api.stop();
-    }
-
-    /// El hijo recibe el token y la vigilancia de la entrada, y apaga al cerrarla.
-    #[test]
-    fn closing_stdin_stops_the_child_before_the_grace() {
-        let api = PythonApi::start(&shell(
-            "if [ \"$PRUEBA_API_WATCH_STDIN\" = 1 ] && [ ${#PRUEBA_API_TOKEN} -eq 64 ]; \
-             then echo PRUEBA_API_PORT=4321; else echo PRUEBA_API_PORT=1; fi; cat > /dev/null",
-        ));
-        let pid = api.pid().expect("el hijo arranco");
-        assert_eq!(wait_port(&api, Duration::from_secs(5)), Some(4321));
-        let started = Instant::now();
-        api.stop();
-        assert!(gone(pid));
-        assert!(started.elapsed() < Duration::from_millis(500));
-    }
-
-    #[test]
-    fn a_child_that_ignores_stdin_is_killed_after_the_grace() {
-        let api = PythonApi::start(&shell("echo PRUEBA_API_PORT=1; exec sleep 60"));
-        let pid = api.pid().expect("el hijo arranco");
-        wait_port(&api, Duration::from_secs(5));
-        api.stop();
-        assert!(gone(pid));
-    }
-
-    /// La API real de `jacck_common.webapi` (Python) con estos nombres: anuncia su puerto
-    /// y, al cerrarse la entrada, apaga sola sin llegar al kill. Necesita el `.venv` de
-    /// jacck_common (`pip install -e ".[webapi,dev]"`).
-    #[test]
-    fn python_webapi_answers_and_stops_on_stdin_close() {
-        let common = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let python = python_path(&common);
-        assert!(python.exists(), "falta {}", python.display());
-        let session = std::env::temp_dir().join(format!("jacck_tauri_{}.json", std::process::id()));
-        let code = format!(
-            "import os, sys; from pathlib import Path; \
-             from jacck_common.webapi.names import SidecarNames; \
-             from jacck_common.webapi.serve import serve, session_token; \
-             from jacck_common.webapi.server import create_base_api; \
-             names = SidecarNames('PRUEBA'); token = session_token(names); \
-             assert token == os.environ['PRUEBA_API_TOKEN']; \
-             sys.exit(serve(create_base_api(title='Prueba', token=token), names=names, \
-             token=token, session_path=Path({:?})))",
-            session.display().to_string()
-        );
-        let mut spec = SidecarSpec::python("PRUEBA", &common, &["-c", &code], "stderr");
-        spec.stop_grace = STOP_GRACE;
-        let api = PythonApi::start(&spec);
-        let pid = api.pid().expect("el Python arranco");
-        let port = wait_port(&api, Duration::from_secs(30));
-        assert!(port.is_some(), "{:?}", api.session().error);
-        assert!(session.exists());
-        let started = Instant::now();
-        api.stop();
-        assert!(gone(pid));
-        assert!(
-            started.elapsed() < STOP_GRACE,
-            "apago por el kill, no por la entrada"
-        );
-        assert!(!session.exists());
-    }
-}
+#[path = "sidecar_tests.rs"]
+mod tests;
