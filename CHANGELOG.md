@@ -14,6 +14,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Si el motor fallaba en vivo (por ejemplo, cuBLAS que no carga), el error no llegaba al log:
   el cierre volvía a llamar al motor y se quedaba colgado. `LiveSession` lo anota antes de
   cerrar.
+- La consola lanzada desde otro proceso que ya había preparado CUDA (el banco del motor) no
+  cargaba cuBLAS. Arreglado en servicio-transcripcion-local v0.2.1, que ahora se instala.
 
 ## [0.3.1] - 2026-12-15
 
