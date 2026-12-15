@@ -5,12 +5,14 @@ Uso (desde la raíz del repositorio, en Windows):
     .venv\\Scripts\\python -m bench.bench_windows devices
     .venv\\Scripts\\python -m bench.bench_windows capture --seconds 60
     .venv\\Scripts\\python -m bench.bench_windows engine --live
+    .venv\\Scripts\\python -m bench.bench_windows window
 
 `devices` deja la muestra real en `tests/fixtures/wasapi/<fecha>_devices.json`.
 `capture` reproduce tonos y silencios por el parlante predeterminado, los graba de su
 loopback ("Ellos") y del micrófono ("Tú") con `WasapiCapture`, y deja la tabla en
 `bench/resultados/<fecha>_w11_captura.md`. Sale con 1 si no cumple el criterio.
-`engine` está en `bench/bench_windows_engine.py` (DLL de CUDA, CPU y `main.py --cli`).
+`engine` está en `bench/bench_windows_engine.py` (DLL de CUDA, CPU y `main.py --cli`);
+`window`, en `bench/bench_windows_window.py` (IvyBells.exe: API al abrir, 0 Python al cerrar).
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from importlib.metadata import version
 import numpy as np
 
 from bench.bench_windows_engine import add_engine_parser, run_engine
+from bench.bench_windows_window import add_window_parser, run_window
 from domain.bench.capture_check import (
     analyze_windows,
     bytes_per_second,
@@ -207,12 +210,18 @@ def main() -> None:
     capture = commands.add_parser("capture", help="tonos y silencios por el loopback")
     capture.add_argument("--seconds", type=float, default=60.0)
     add_engine_parser(commands)
+    add_window_parser(commands)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     if sys.platform != "win32":
         logger.error("Este banco corre en Windows (soundcard y WASAPI)")
         sys.exit(1)
-    handlers = {"devices": run_devices, "capture": run_capture, "engine": run_engine}
+    handlers = {
+        "devices": run_devices,
+        "capture": run_capture,
+        "engine": run_engine,
+        "window": run_window,
+    }
     handler = handlers[args.command]
     sys.exit(handler(args))
 
