@@ -1,12 +1,15 @@
 # Pruebas en cada push, sin GPU ni audio: ruff y pytest (motor, PipeWire y Claude falsos)
 # en Linux y Windows, la web (tipos, lint, formato y Vitest) y la ventana de Windows
-# (IvyBells.exe como artefacto). El motor (faster-whisper, cuBLAS, cuDNN) no se
+# (IvyBells.exe como artefacto; al publicar un release, tambien en el release con su
+# SHA-256, que baja install.ps1). El motor (faster-whisper, cuBLAS, cuDNN) no se
 # instala: las pruebas no lo cargan. Mismas versiones que el .venv de desarrollo.
 name: CI
 
 on:
   push:
   pull_request:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -63,6 +66,8 @@ jobs:
   # con el .venv del proyecto al lado. Rust y WebView2 vienen en la imagen del runner.
   desktop-windows:
     runs-on: windows-latest
+    permissions:
+      contents: write
     defaults:
       run:
         shell: bash
@@ -86,10 +91,20 @@ jobs:
       - name: IvyBells.exe
         working-directory: web
         run: npm run tauri build -- --no-bundle
-      - name: Renombrar
-        run: cp target-ci/release/ivybells-desktop.exe IvyBells.exe
+      - name: Renombrar y SHA-256
+        run: |
+          cp target-ci/release/ivybells-desktop.exe IvyBells.exe
+          sha256sum IvyBells.exe > IvyBells.exe.sha256
       - uses: actions/upload-artifact@v7
         with:
           name: IvyBells-windows
-          path: IvyBells.exe
+          path: |
+            IvyBells.exe
+            IvyBells.exe.sha256
           retention-days: 14
+      - name: Subir al release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" IvyBells.exe IvyBells.exe.sha256 --clobber

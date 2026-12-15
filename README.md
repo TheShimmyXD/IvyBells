@@ -71,6 +71,7 @@ de una llamada real (2026-11-19, 125 frases de «Ellos»); el resto, del banco d
 
 - Linux con PipeWire (probado en Ubuntu 26.04 con PipeWire 1.6.2) y
   `pactl`/`parec` (paquete `pulseaudio-utils`).
+  O Windows 11 (más abajo, «En Windows 11»).
 - Una GPU NVIDIA con su driver.
 - Python 3.13 o superior con `venv` (en Debian/Ubuntu/Mint: `python3-venv`).
 - Para el módulo Agente, la CLI de [Claude Code](https://claude.com/claude-code)
@@ -115,6 +116,26 @@ Para abrirlo sin el menú:
 .venv/bin/python main.py        # ventana de Tauri
 .venv/bin/python main.py --cli  # transcripción en la consola
 ```
+
+### En Windows 11
+
+Hace falta Python 3.13 o superior, instalado para tu usuario desde
+[python.org](https://www.python.org/downloads/windows/) (sin administrador). En
+PowerShell:
+
+```powershell
+git clone https://github.com/TheShimmyXD/IvyBells.git
+cd IvyBells
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+`install.ps1` crea `.venv\` dentro de la carpeta, instala las dependencias, baja la
+ventana (`IvyBells.exe`, del release de la misma versión, con su SHA-256) a
+`desktop\bin\` y deja IvyBells en el menú Inicio. No pide administrador ni toca el
+sistema; `-ExecutionPolicy Bypass` vale solo para esa orden. Con un exe ya bajado:
+`install.ps1 -Exe C:\ruta\IvyBells.exe`. Lo que suena por los parlantes se captura
+por WASAPI (loopback) y el micrófono por su nombre; sin GPU NVIDIA, el motor corre en
+CPU y la ventana lo avisa. En la consola: `.venv\Scripts\python.exe main.py --cli`.
 
 ## Primer uso
 

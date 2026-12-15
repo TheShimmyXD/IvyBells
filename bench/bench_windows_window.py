@@ -39,18 +39,18 @@ API_SHUTDOWN_LINE = "API local apagada"
 MODES = ("close", "kill")
 
 
-def _run(args: list[str]) -> str:
+def run_quiet(args: list[str]) -> str:
     out = subprocess.run(args, capture_output=True, check=False)
     return out.stdout.decode("oem", "replace")
 
 
-def _pids(image: str) -> set[int]:
+def image_pids(image: str) -> set[int]:
     return parse_tasklist_pids(
-        _run(["tasklist", "/FI", f"IMAGENAME eq {image}", "/NH", "/FO", "CSV"])
+        run_quiet(["tasklist", "/FI", f"IMAGENAME eq {image}", "/NH", "/FO", "CSV"])
     )
 
 
-def _wait(condition, limit_s: float) -> float | None:
+def wait_for(condition, limit_s: float) -> float | None:
     """Segundos hasta que `condition()` se cumple, o None si pasa `limit_s`."""
     started = time.perf_counter()
     while time.perf_counter() - started < limit_s:
@@ -73,27 +73,29 @@ def _log_since(offset: int) -> str:
 
 
 def run_round(exe: Path, mode: str, open_limit_s: float, settle_s: float) -> Round:
-    before = _pids("python.exe")
+    before = image_pids("python.exe")
     log_offset = _log_size()
     started = time.perf_counter()
     window = subprocess.Popen([str(exe)], cwd=exe.parent)
 
     def api_listening() -> bool:
-        new = _pids("python.exe") - before
-        ports = parse_listening_ports(_run(["netstat", "-ano", "-p", "TCP"]))
+        new = image_pids("python.exe") - before
+        ports = parse_listening_ports(run_quiet(["netstat", "-ano", "-p", "TCP"]))
         return any(pid in ports for pid in new)
 
-    api_s = _wait(api_listening, open_limit_s)
-    started_pythons = _pids("python.exe") - before
+    api_s = wait_for(api_listening, open_limit_s)
+    started_pythons = image_pids("python.exe") - before
     logger.info("%s: API en %s s, %d Python nuevos", mode, api_s, len(started_pythons))
     time.sleep(settle_s)
 
     flags = ["/F"] if mode == "kill" else []
     closed_at = time.perf_counter()
-    _run(["taskkill", *flags, "/PID", str(window.pid)])
-    exe_gone_s = _wait(lambda: window.poll() is not None, GONE_LIMIT_S)
-    pythons_gone_s = _wait(lambda: not (_pids("python.exe") & started_pythons), GONE_LIMIT_S)
-    left = _pids("python.exe") & started_pythons
+    run_quiet(["taskkill", *flags, "/PID", str(window.pid)])
+    exe_gone_s = wait_for(lambda: window.poll() is not None, GONE_LIMIT_S)
+    pythons_gone_s = wait_for(
+        lambda: not (image_pids("python.exe") & started_pythons), GONE_LIMIT_S
+    )
+    left = image_pids("python.exe") & started_pythons
     if window.poll() is None:
         window.kill()
     graceful = API_SHUTDOWN_LINE in _log_since(log_offset)

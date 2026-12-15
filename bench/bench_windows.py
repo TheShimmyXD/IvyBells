@@ -6,13 +6,15 @@ Uso (desde la raíz del repositorio, en Windows):
     .venv\\Scripts\\python -m bench.bench_windows capture --seconds 60
     .venv\\Scripts\\python -m bench.bench_windows engine --live
     .venv\\Scripts\\python -m bench.bench_windows window
+    .venv\\Scripts\\python -m bench.bench_windows install --clone C:\\ruta\\clon
 
 `devices` deja la muestra real en `tests/fixtures/wasapi/<fecha>_devices.json`.
 `capture` reproduce tonos y silencios por el parlante predeterminado, los graba de su
 loopback ("Ellos") y del micrófono ("Tú") con `WasapiCapture`, y deja la tabla en
 `bench/resultados/<fecha>_w11_captura.md`. Sale con 1 si no cumple el criterio.
 `engine` está en `bench/bench_windows_engine.py` (DLL de CUDA, CPU y `main.py --cli`);
-`window`, en `bench/bench_windows_window.py` (IvyBells.exe: API al abrir, 0 Python al cerrar).
+`window`, en `bench/bench_windows_window.py` (IvyBells.exe: API al abrir, 0 Python al cerrar);
+`install`, en `bench/bench_windows_install.py` (install.ps1 en un clon y la ventana del menú).
 """
 
 from __future__ import annotations
@@ -31,6 +33,7 @@ from importlib.metadata import version
 import numpy as np
 
 from bench.bench_windows_engine import add_engine_parser, run_engine
+from bench.bench_windows_install import add_install_parser, run_install
 from bench.bench_windows_window import add_window_parser, run_window
 from domain.bench.capture_check import (
     analyze_windows,
@@ -211,6 +214,7 @@ def main() -> None:
     capture.add_argument("--seconds", type=float, default=60.0)
     add_engine_parser(commands)
     add_window_parser(commands)
+    add_install_parser(commands)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     if sys.platform != "win32":
@@ -221,6 +225,7 @@ def main() -> None:
         "capture": run_capture,
         "engine": run_engine,
         "window": run_window,
+        "install": run_install,
     }
     handler = handlers[args.command]
     sys.exit(handler(args))
