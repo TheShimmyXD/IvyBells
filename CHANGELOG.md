@@ -6,6 +6,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-15
+
+### Añadido
+- Motor remoto: `main.py --servidor-motor` sirve el modelo por TCP con token, y la app o
+  `main.py --cli` lo usan desde otra máquina (Configuración > Motor, con «Probar conexión»).
+  Desde la VM de Windows, Ellos con mediana 1,3 s y p90 2,1 s (34 frases) y VRAM pico
+  2884 MiB (`bench/resultados/2026-12-15_fc8_motor_remoto.md`).
+- La consola usa el motor y los canales cerrados de Configuración, como la ventana.
+
+### Cambiado
+- El motor viene del paquete común `servicio-transcripcion-local` v0.2.1. Ellos en vivo,
+  57 frases: 1,21 s / 2,09 s, frente a 1,33 s / 2,12 s del motor propio
+  (`bench/resultados/2026-12-15_vivo_paquete_vs_motor.md`).
+
+### Corregido
+- La ventana compilada (Linux y Windows) no mostraba los íconos: la fuente se incrustaba en
+  el CSS y la política de seguridad de la ventana la bloqueaba.
+- Windows: cuBLAS no se encontraba en procesos hijos (arreglo del paquete v0.2.1).
+
 ## [0.3.1] - 2026-12-15
 
 ### Corregido
