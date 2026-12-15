@@ -176,22 +176,26 @@ fn closing_stdin_stops_the_child_before_the_grace() {
     assert!(started.elapsed() < Duration::from_millis(500));
 }
 
-/// Lo mismo en Windows: `findstr` lee la entrada hasta que se cierra.
+/// Lo mismo en Windows: `findstr` lee la entrada hasta que se cierra. El runner del CI
+/// tarda en crear y cerrar procesos: la gracia es la de siempre y basta con no llegar a
+/// ella (en la VM, `findstr` sale 0,01 s despues de cerrar la entrada).
 #[cfg(windows)]
 #[test]
 fn closing_stdin_stops_the_child_before_the_grace_on_windows() {
-    let api = PythonApi::start(&shell(
+    let mut spec = shell(
         // Sin comillas: Rust las escaparia con barras, que cmd no entiende. El puerto
         // es 4321 solo si llego la vigilancia de la entrada (la variable vale 1).
         "echo PRUEBA_API_PORT=432%PRUEBA_API_WATCH_STDIN% & findstr x >nul",
-    ));
+    );
+    spec.stop_grace = STOP_GRACE;
+    let api = PythonApi::start(&spec);
     let pid = api.pid().expect("el hijo arranco");
     assert_eq!(wait_port(&api, Duration::from_secs(5)), Some(4321));
     assert_eq!(api.session().token.len(), TOKEN_BYTES * 2);
     let started = Instant::now();
     api.stop();
     assert!(gone(pid));
-    assert!(started.elapsed() < Duration::from_millis(500));
+    assert!(started.elapsed() < STOP_GRACE, "apago por el kill");
 }
 
 /// El hijo ignora la entrada y lanza un nieto (`ping`, como el lanzador del `.venv`
@@ -203,11 +207,14 @@ fn the_whole_tree_is_killed_after_the_grace_on_windows() {
     let api = PythonApi::start(&shell("echo PRUEBA_API_PORT=1 & ping -n 60 127.0.0.1 >nul"));
     let pid = api.pid().expect("el hijo arranco");
     wait_port(&api, Duration::from_secs(5));
-    thread::sleep(Duration::from_millis(300));
-    let grandchildren: Vec<u32> = pids_named("PING.EXE")
-        .into_iter()
-        .filter(|pid| !before.contains(pid))
-        .collect();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut grandchildren: Vec<u32> = Vec::new();
+    while grandchildren.is_empty() && Instant::now() < deadline {
+        grandchildren = pids_named("PING.EXE")
+            .into_iter()
+            .filter(|pid| !before.contains(pid))
+            .collect();
+    }
     assert!(!grandchildren.is_empty(), "el nieto no arranco");
     api.stop();
     assert!(gone(pid));
