@@ -136,7 +136,7 @@ def run_api() -> int:
     options = build_claude_options(
         config.claude, config.agent_profile, config.agent_context, remember
     )
-    listening = build_live(config.closed_sources)
+    listening = build_live(config.closed_sources, remote=lambda: config.remote_engine)
     agent = AgentAssistant(listening, options)
     chat = ChatAssistant(listening, options, config.chat_model, config.chat_effort, remember)
     token = session_token(NAMES)

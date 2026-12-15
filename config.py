@@ -10,6 +10,7 @@ from domain.agent.chat_prompt import DEFAULT_CHAT_EFFORT, DEFAULT_CHAT_MODEL
 from domain.claude.claude_model import EFFORT_LEVELS, ClaudeModelConfig, is_valid_model
 from domain.transcription.engine import DEFAULT_MODEL
 from domain.transcription.live_view import SOURCES
+from domain.transcription.remote_settings import RemoteEngineConfig
 from paths import APP_SETTINGS_JSON
 
 logger = logging.getLogger(__name__)
@@ -63,6 +64,7 @@ class AppConfig:
     agent_context : contexto con nombre en uso, una carpeta de resources/agent/contextos
                     ("" = sin contexto).
     module : último módulo abierto.
+    remote_engine : motor remoto (servidor en otra máquina con GPU); apagado por omisión.
 
     Las claves faltantes en el JSON toman sus valores por defecto.
     """
@@ -81,6 +83,7 @@ class AppConfig:
     agent_profile: str = "ejemplo"
     agent_context: str = ""
     module: str = "live"
+    remote_engine: RemoteEngineConfig = field(default_factory=RemoteEngineConfig)
 
     @classmethod
     def from_dict(cls, data: object) -> AppConfig:
@@ -118,6 +121,7 @@ class AppConfig:
             agent_profile=as_str(data.get("agent_profile"), base.agent_profile),
             agent_context=as_str(data.get("agent_context"), base.agent_context),
             module=module if module in MODULE_NAMES else base.module,
+            remote_engine=RemoteEngineConfig.from_dict(data.get("remote_engine")),
         )
 
     def to_dict(self) -> dict:

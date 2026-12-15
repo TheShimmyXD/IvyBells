@@ -48,14 +48,15 @@ class EngineServer:
         session_factory: SessionFactory,
         model: str,
         compute_type: str,
-        device: str,
+        device: str = "",
     ) -> None:
         self._requested = (host, port)
         self._token = token
         self._session_factory = session_factory
         self._model = model
         self._compute_type = compute_type
-        self._device = device
+        # Dónde corre el modelo; se informa al cliente en READY.
+        self.device = device
         self._listener: socket.socket | None = None
         self._busy = threading.Lock()
         self._closing = threading.Event()
@@ -179,7 +180,7 @@ class _Session:
         self._conn.sendall(
             encode_control(
                 FrameType.READY,
-                device=server._device,
+                device=server.device,
                 model=server._model,
                 compute_type=server._compute_type,
             )

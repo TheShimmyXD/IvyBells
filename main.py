@@ -5,6 +5,7 @@ import logging
 import sys
 
 from domain.transcription.engine import COMPUTE_TYPE, DEFAULT_MODEL
+from domain.transcription.remote_settings import DEFAULT_REMOTE_HOST, DEFAULT_REMOTE_PORT
 from logging_config import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -49,9 +50,16 @@ def main() -> None:
     parser.add_argument(
         "--install-launcher", action="store_true", help="crea el acceso en el menú y sale"
     )
+    parser.add_argument(
+        "--servidor-motor",
+        action="store_true",
+        help="sirve el motor de esta GPU a una app remota (por ejemplo, la de la máquina virtual)",
+    )
+    parser.add_argument("--host", default=DEFAULT_REMOTE_HOST, help="dirección del servidor")
+    parser.add_argument("--port", type=int, default=DEFAULT_REMOTE_PORT, help="puerto del servidor")
     args = parser.parse_args()
 
-    if args.cli or args.api:
+    if args.cli or args.api or args.servidor_motor:
         # cuBLAS y cuDNN al alcance del motor: en Linux relanza con LD_LIBRARY_PATH.
         from services.service_whisper import prepare_cuda_libraries
 
@@ -67,6 +75,10 @@ def main() -> None:
         from entrypoints.api.run import run_api
 
         sys.exit(run_api())
+    if args.servidor_motor:
+        from entrypoints.cli.engine_server import run_engine_server
+
+        sys.exit(run_engine_server(args.model, args.compute_type, args.host, args.port))
     if args.cli:
         from entrypoints.cli.live import run_cli
 
