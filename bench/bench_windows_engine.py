@@ -205,25 +205,34 @@ def run_engine(args: argparse.Namespace) -> int:
         logger.info("%s: RTF %.2f, carga %.1f s", result["device"], result["rtf"], result["load_s"])
         live = None
         if args.live:
-            log_path = BENCH_RESULTS_DIR / f"{datetime.now():%Y-%m-%d}_w11_motor_cli.log"
+            log_path = BENCH_RESULTS_DIR / f"{_result_stem(result)}_cli.log"
             live = run_live(wav, args.model, args.tail, log_path)
+    on_cpu = result["device"] == "cpu"
     checks = {
-        "sin GPU, el motor elige cpu": cuda_count > 0 or result["device"] == "cpu",
+        "el motor elige cuda con GPU y cpu sin ella": on_cpu == (cuda_count == 0),
         "el WAV da texto": bool(result["text"].strip()),
     }
     if live is not None:
         lines = _transcript_lines(live.get("transcript"))
-        checks["la consola avisa que corre en CPU"] = CPU_NOTICE in live["log"]
-        checks["main.py --cli deja al menos una frase"] = any(
-            line.startswith("- **") for line in lines
+        notice = "la consola avisa que corre en CPU" if on_cpu else "la consola no avisa CPU"
+        checks[notice] = (CPU_NOTICE in live["log"]) == on_cpu
+        # La voz suena por el parlante: su frase es de Ellos. Las de Tú pueden ser del cuarto.
+        checks["main.py --cli deja al menos una frase de Ellos"] = any(
+            line.startswith("- **") and "Ellos:**" in line for line in lines
         )
-    out = BENCH_RESULTS_DIR / f"{datetime.now():%Y-%m-%d}_w11_motor.md"
+    out = BENCH_RESULTS_DIR / f"{_result_stem(result)}.md"
     report = _report(args, voice, dlls, bundled, cuda_count, cpu_types, result, live, checks)
     out.write_text(report, encoding="utf-8")
     logger.info("Resultado en %s", out.relative_to(ROOT))
     for label, ok in checks.items():
         logger.info("%s: %s", label, "SI" if ok else "NO")
     return 0 if all(checks.values()) else 1
+
+
+def _result_stem(result: dict) -> str:
+    """Nombre del resultado: el de la VM (en CPU) o, con GPU, uno propio que no lo pisa."""
+    suffix = "" if result["device"] == "cpu" else "_gpu"
+    return f"{datetime.now():%Y-%m-%d}_w11_motor{suffix}"
 
 
 def _transcript_lines(path: Path | None) -> list[str]:
@@ -234,8 +243,10 @@ def _transcript_lines(path: Path | None) -> list[str]:
 
 def _report(args, voice, dlls, bundled, cuda_count, cpu_types, result, live, checks) -> str:
     loaded = sum(1 for row in dlls if row["status"] == "carga")
+    on_gpu = result["device"] != "cpu"
+    where = "en la GPU" if on_gpu else "en la VM (CPU)"
     lines = [
-        f"# Motor en la VM win11 ({datetime.now():%Y-%m-%d %H:%M})",
+        f"# Motor en Windows 11, {where} ({datetime.now():%Y-%m-%d %H:%M})",
         "",
         f"Orden: `python -m bench.bench_windows engine --model {args.model} "
         f"--compute-type {args.compute_type}{' --live' if args.live else ''}` "
@@ -270,7 +281,9 @@ def _report(args, voice, dlls, bundled, cuda_count, cpu_types, result, live, che
         "",
         *[f"- {label}: {'SI' if ok else 'NO'}" for label, ok in checks.items()],
         "",
-        "El retardo de la VM y SPICE no es una cifra de latencia; las cifras de GPU son de FC.8.",
+        "La latencia en vivo es la del pie de la transcripción."
+        if on_gpu
+        else "El retardo de la VM y SPICE no es una cifra de latencia; las cifras de GPU son de FC.8.",
         "",
     ]
     return "\n".join(lines)
@@ -283,7 +296,10 @@ def _live_section(live: dict, tail_s: float) -> list[str]:
     path = live.get("transcript")
     lines = _transcript_lines(path)
     phrases = [line for line in lines if line.startswith("- **")]
-    footer = [line for line in lines if "mediana" in line]
+    # Solo se copian las de Ellos (la voz sintética); las de Tú son lo que oye el micrófono
+    # en la sala y no van a un archivo versionado.
+    voice = [line for line in phrases if "Ellos:**" in line]
+    footer = [line.strip().removeprefix("- ") for line in lines if "mediana" in line]
     status = [line for line in live["log"].splitlines() if CPU_NOTICE in line][:1]
     gaps = live["log"].count('data discontinuity in recording"')
     return [
@@ -294,9 +310,10 @@ def _live_section(live: dict, tail_s: float) -> list[str]:
         f"- Aviso en la consola: {status[0].strip() if status else 'ninguno'}",
         f"- Avisos de discontinuidad de soundcard: {gaps}.",
         f"- Transcripción: `{path.relative_to(ROOT).as_posix() if path else 'ninguna'}`, "
-        f"{len(phrases)} frases.",
-        *[f"  {line}" for line in phrases[:8]],
-        *[f"- {line.strip()}" for line in footer[:2]],
+        f"{len(phrases)} frases: {len(voice)} de Ellos y {len(phrases) - len(voice)} de Tú "
+        "(el micrófono; su texto no se copia).",
+        *[f"  {line}" for line in voice[:8]],
+        *[f"- {line}" for line in footer[:2]],
         "",
     ]
 
