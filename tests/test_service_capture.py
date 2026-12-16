@@ -4,6 +4,7 @@ import sys
 import threading
 
 import numpy as np
+import pytest
 
 from services.service_capture import AudioCapture, parec_command, pcm16_to_float32
 from services.service_live import LiveSession
@@ -93,6 +94,28 @@ def test_session_feeds_in_order_and_stops_engine_when_captures_end():
     assert [value for source, value in engine.fed if source == "ellos"] == [1, 2, 3]
     assert [value for source, value in engine.fed if source == "tu"] == [7, 8]
     assert engine.stopped
+
+
+def test_engine_error_is_logged_before_closing(caplog):
+    # El cierre vuelve a llamar al motor: si se cuelga, el error ya tiene que estar en el log.
+    class _BrokenEngine(_FakeEngine):
+        logged_before_stop = False
+
+        def feed(self, source, samples):
+            raise RuntimeError("Library cublas64_12.dll is not found")
+
+        def stop(self):
+            self.logged_before_stop = any(
+                record.exc_info and "cublas64_12" in str(record.exc_info[1])
+                for record in caplog.records
+            )
+            super().stop()
+
+    _FakeCapture.planned = {"ellos": [np.full(4, 1, np.float32)]}
+    engine = _BrokenEngine()
+    with pytest.raises(RuntimeError, match="cublas64_12"):
+        LiveSession(engine, {"ellos": "m"}, _FakeCapture).run(threading.Event())
+    assert engine.logged_before_stop
 
 
 def test_session_drains_queue_after_stop_event():

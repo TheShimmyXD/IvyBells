@@ -33,6 +33,8 @@ logger = logging.getLogger(__name__)
 # Quien conecta y no saluda en este tiempo se desconecta (no retiene el puesto).
 HELLO_TIMEOUT_S = 10.0
 BUSY_MESSAGE = "ocupado: el motor atiende a otro cliente"
+# Tope para leer lo que mande un cliente rechazado antes de cerrar (ver `_reject`).
+REJECT_DRAIN_S = 2.0
 
 SessionFactory = Callable[[EventCallback], TranscriptionEngine]
 
@@ -99,7 +101,7 @@ class EngineServer:
         try:
             if not self._busy.acquire(blocking=False):
                 logger.warning("Rechazado %s:%s: ya hay una sesión", *peer[:2])
-                _send_quietly(conn, encode_control(FrameType.ERROR, message=BUSY_MESSAGE))
+                _reject(conn, BUSY_MESSAGE)
                 return
             try:
                 _Session(self, conn, peer).run()
@@ -174,7 +176,7 @@ class _Session:
                 )
         if error is not None:
             logger.warning("Rechazado %s: %s", self._peer, error)
-            _send_quietly(self._conn, encode_control(FrameType.ERROR, message=error))
+            _reject(self._conn, error)
             return None
         self._conn.settimeout(None)
         self._conn.sendall(
@@ -223,3 +225,19 @@ class _Session:
 def _send_quietly(conn: socket.socket, data: bytes) -> None:
     with contextlib.suppress(OSError):
         conn.sendall(data)
+
+
+def _reject(conn: socket.socket, message: str) -> None:
+    """
+    Manda el ERROR y cierra sin cortar con RST.
+
+    Si el socket se cierra con datos del cliente sin leer (su HELLO), Windows corta con
+    RST y el cliente puede perder el ERROR antes de leerlo (WinError 10053). Por eso se
+    cierra solo la escritura y se lee lo que quede hasta que el cliente cierre, con tope.
+    """
+    _send_quietly(conn, encode_control(FrameType.ERROR, message=message))
+    with contextlib.suppress(OSError):
+        conn.shutdown(socket.SHUT_WR)
+        conn.settimeout(REJECT_DRAIN_S)
+        while conn.recv(4096):
+            pass

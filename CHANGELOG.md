@@ -23,7 +23,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Corregido
 - La ventana compilada (Linux y Windows) no mostraba los íconos: la fuente se incrustaba en
   el CSS y la política de seguridad de la ventana la bloqueaba.
-- Windows: cuBLAS no se encontraba en procesos hijos (arreglo del paquete v0.2.1).
+- En Windows de 64 bits, `soundcard` 0.4.6 reservaba 16 bytes para un PROPVARIANT que mide
+  24. Al leer los canales de un dispositivo se corrompía el heap y el proceso caía al azar
+  (`main.py --fuentes` salía sin mensaje). `services/service_soundcard.py` reserva el tamaño
+  real y en cero; en un portátil con Realtek, 5 de 5 corridas sin caída (antes, 4 de 5 caían).
+- Si el motor fallaba en vivo (por ejemplo, cuBLAS que no carga), el error no llegaba al log:
+  el cierre volvía a llamar al motor y se quedaba colgado. `LiveSession` lo anota antes de
+  cerrar.
+- La consola lanzada desde otro proceso que ya había preparado CUDA (el banco del motor) no
+  cargaba cuBLAS. Arreglado en servicio-transcripcion-local v0.2.1, que ahora se instala.
+- El servidor del motor remoto rechazaba al segundo cliente con un RST en Windows y el cliente
+  podía no leer el «ocupado» (WinError 10053). Ahora manda el error y cierra en orden.
 
 ## [0.3.1] - 2026-12-15
 

@@ -44,6 +44,11 @@ def run_quiet(args: list[str]) -> str:
     return out.stdout.decode("oem", "replace")
 
 
+# python.exe y el intérprete que lance: con el Python de la Tienda, el python.exe del venv
+# es un lanzador y quien escucha es python3.12.exe.
+PYTHON_IMAGES = "python*"
+
+
 def image_pids(image: str) -> set[int]:
     return parse_tasklist_pids(
         run_quiet(["tasklist", "/FI", f"IMAGENAME eq {image}", "/NH", "/FO", "CSV"])
@@ -73,18 +78,18 @@ def _log_since(offset: int) -> str:
 
 
 def run_round(exe: Path, mode: str, open_limit_s: float, settle_s: float) -> Round:
-    before = image_pids("python.exe")
+    before = image_pids(PYTHON_IMAGES)
     log_offset = _log_size()
     started = time.perf_counter()
     window = subprocess.Popen([str(exe)], cwd=exe.parent)
 
     def api_listening() -> bool:
-        new = image_pids("python.exe") - before
+        new = image_pids(PYTHON_IMAGES) - before
         ports = parse_listening_ports(run_quiet(["netstat", "-ano", "-p", "TCP"]))
         return any(pid in ports for pid in new)
 
     api_s = wait_for(api_listening, open_limit_s)
-    started_pythons = image_pids("python.exe") - before
+    started_pythons = image_pids(PYTHON_IMAGES) - before
     logger.info("%s: API en %s s, %d Python nuevos", mode, api_s, len(started_pythons))
     time.sleep(settle_s)
 
@@ -93,9 +98,9 @@ def run_round(exe: Path, mode: str, open_limit_s: float, settle_s: float) -> Rou
     run_quiet(["taskkill", *flags, "/PID", str(window.pid)])
     exe_gone_s = wait_for(lambda: window.poll() is not None, GONE_LIMIT_S)
     pythons_gone_s = wait_for(
-        lambda: not (image_pids("python.exe") & started_pythons), GONE_LIMIT_S
+        lambda: not (image_pids(PYTHON_IMAGES) & started_pythons), GONE_LIMIT_S
     )
-    left = image_pids("python.exe") & started_pythons
+    left = image_pids(PYTHON_IMAGES) & started_pythons
     if window.poll() is None:
         window.kill()
     graceful = API_SHUTDOWN_LINE in _log_since(log_offset)

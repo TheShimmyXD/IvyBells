@@ -48,6 +48,7 @@ from domain.bench.capture_check import (
 from logging_config import LOG_FORMAT
 from paths import BENCH_RESULTS_DIR, ROOT
 from services.service_capture import SAMPLE_RATE
+from services.service_soundcard import load_soundcard
 from services.service_wasapi import WasapiCapture, dump_devices, read_source_choices
 
 logger = logging.getLogger("bench_windows")
@@ -96,8 +97,7 @@ class _Collector:
 
 
 def _play(speaker_name: str, signal: np.ndarray) -> None:
-    import soundcard
-
+    soundcard = load_soundcard()
     speaker = next(s for s in soundcard.all_speakers() if s.name == speaker_name)
     speaker.play(signal, samplerate=SAMPLE_RATE)
 
